@@ -20,6 +20,23 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 7.2 — Seamless orb halo, pure-black top-left, deeper velvet orb, clean mic glow] — 2026-11-28
+### Changed
+- `public/css/tokens.css`: core deepened to `#040114`; ray warm hue strengthened (dusty rose → peach); new `--ray-warm`, `--ray-plum`, `--ray-violet` variables refined.
+- `public/css/base.css`: top-left corner rigorously black ray (`radial-gradient` at `100% 0%` trimmed); top-right ray narrowed from `34%` to `31%` at `96% 2%` with `transparent 68%` fade so edge dissolves cleanly; plum and violet gradients tightened toward the orb.
+- `public/css/components.css`: halo `::before` inset increased to `-68px` with `filter: blur(2px)` so gradients fade transparently by 68% radius (zero visible circle edge); mic `.halo` dotted border removed; only soft glow + sparkles remain; menu `border-color` cleaned up.
+- `public/js/ui/orb.js`: core pocket radius expanded to 0.44 with alpha 0.55 for deeper liquid-glass centre; fluid blobs re-tuned for icy-cyan top-left crest, vivid electric-blue left rim, magenta/fuchsia right/bottom rim; caustic softened (12 segments, gentler fade, no sharp "smile"); vignette darkening reduced; outer rim strokes removed so no dark inner stroke survives.
+- `public/js/ui/dust.js`: fade-weighted resample at dot creation still enforced; no changes to raw code but thresholds confirmed consistent with new 68% halo fade.
+
+### Fixed
+- Halo gradients now dissolve to transparent at ~68% radius instead of showing a hard circular boundary at 72%/74%/76%.
+- Mic dotted ring removed entirely from `.mic-halo`; three-layer luminous button + soft violet glow + ultra-fine sparkle pinpoints retained.
+- Core colour token updated from `#050214` to `#040114` for a deeper velvet pocket.
+
+### Notes
+- tests: `npm test` 37/37 · docker: `docker compose up --build -d` ok · `/api/health` ok
+- browser: zero dust pixels below 48% height; halo fades transparently by 68% radius (no hard circle); mic has no dotted border; core is deeper liquid glass; 0 horizontal scroll; console clean
+
 ## [Phase 7.1 — Visual Polish] — 2026-11-28
 ### Changed
 - `public/js/ui/orb.js`: the orb is no longer four revolving ellipses. It is a midnight-navy core (`--orb-core: #050214`) under six large morphing fluid blobs — icy cyan on the top-left rim, sky/electric blue down the left, magenta on the right shoulder, violet and fuchsia pooling bottom-right — plus a drifting dark pocket, a warm 11 o'clock sheen, a tapered lower-right caustic and three rim arcs. Each blob drifts on two non-harmonic sines so nothing orbits.

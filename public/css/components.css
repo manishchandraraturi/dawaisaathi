@@ -16,19 +16,24 @@
 
 /* Layered halo behind the sphere: warm lavender-rose on top, violet-indigo on
    the lower right, cool blue tint on the left (refer.png glow is not one
-   uniform purple). Pure gradients, so it costs nothing to animate. */
+   uniform purple). Pure gradients, so it costs nothing to animate.
+   Fades smoothly to transparent by ~68% radius so there is zero visible circle edge. */
 .orb-wrap::before {
   content: '';
   position: absolute;
-  inset: -56px;
+  inset: -68px;
   z-index: 0;
   border-radius: 50%;
-  background: radial-gradient(46% 44% at 58% 20%, var(--orb-halo-warm), transparent 72%),
-    radial-gradient(54% 52% at 76% 78%, var(--orb-halo-violet), transparent 74%),
-    radial-gradient(44% 46% at 20% 54%, var(--orb-halo-blue), transparent 76%);
+  /* 68% radius fade so gradients dissolve into the void before hitting the orb edge */
+  background: radial-gradient(46% 44% at 58% 20%, var(--orb-halo-warm), transparent 68%),
+    radial-gradient(54% 52% at 76% 78%, var(--orb-halo-violet), transparent 68%),
+    radial-gradient(44% 46% at 20% 54%, var(--orb-halo-blue), transparent 68%);
   opacity: 0.85;
   pointer-events: none;
   transition: opacity 400ms ease;
+  /* Soft blur so the dissolve feels organic rather than a hard cutoff */
+  filter: blur(2px);
+  -webkit-filter: blur(2px);
 }
 
 .orb-wrap--listening::before,
@@ -199,7 +204,8 @@
   width: 112px;
   height: 112px;
   border-radius: 50%;
-  border: 1.5px dotted rgba(196, 181, 253, 0.5);
+  /* Dotted border removed — no visible circle edge. */
+  background: radial-gradient(circle at 50% 28%, rgba(157, 123, 255, 0.18) 0%, transparent 60%);
   animation: halo-rotate 30s linear infinite;
   pointer-events: none;
 }
@@ -275,11 +281,10 @@
 
 .mic-wrap--listening .mic-halo {
   animation: halo-rotate 30s linear infinite, orb-pulse 1.4s ease-out infinite;
-  border-color: var(--border-ring);
 }
 
 .mic-wrap--speaking .mic-halo {
-  border-color: var(--border-ring);
+  animation: halo-rotate 30s linear infinite;
 }
 
 @keyframes halo-rotate {

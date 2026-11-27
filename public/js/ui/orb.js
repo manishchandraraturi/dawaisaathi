@@ -51,32 +51,32 @@ const STATE_FLOW = {
  * so the shapes never settle into an orbit.
  */
 const FLUID_BLOBS = [
-  // Icy cyan wave hugging the top-left rim.
-  { color: 'orbCyan', x: -0.36, y: -0.42, radius: 0.66, squash: 0.72, rotation: -0.7, alpha: 0.72,
-    ax: 0.07, ay: 0.05, wx: 0.41, wy: 0.33, phase: 0.0, pulse: 0.1 },
-  // Sky-blue mass along the left edge.
-  { color: 'orbSky', x: -0.52, y: 0.1, radius: 0.55, squash: 1.15, rotation: 0.4, alpha: 0.66,
-    ax: 0.06, ay: 0.08, wx: 0.29, wy: 0.44, phase: 2.1, pulse: 0.12 },
-  // Electric blue pooling at the lower left.
-  { color: 'orbBlue', x: -0.24, y: 0.52, radius: 0.5, squash: 0.85, rotation: -0.9, alpha: 0.62,
-    ax: 0.08, ay: 0.05, wx: 0.35, wy: 0.27, phase: 4.3, pulse: 0.14 },
-  // Magenta wave over the right shoulder.
-  { color: 'orbMagenta', x: 0.5, y: -0.06, radius: 0.6, squash: 1.0, rotation: 0.2, alpha: 0.68,
-    ax: 0.05, ay: 0.09, wx: 0.23, wy: 0.36, phase: 1.2, pulse: 0.12 },
-  // Deep violet pool in the lower right.
-  { color: 'orbViolet', x: 0.4, y: 0.46, radius: 0.6, squash: 0.78, rotation: -0.3, alpha: 0.72,
-    ax: 0.07, ay: 0.06, wx: 0.31, wy: 0.19, phase: 3.4, pulse: 0.13 },
-  // Fuchsia crest along the bottom.
-  { color: 'orbFuchsia', x: 0.02, y: 0.64, radius: 0.45, squash: 0.65, rotation: 0.8, alpha: 0.6,
-    ax: 0.06, ay: 0.05, wx: 0.26, wy: 0.41, phase: 5.2, pulse: 0.1 }
+  // Icy-cyan crest hugging the top-left rim (10–12 o'clock).
+  { color: 'orbCyan', x: -0.38, y: -0.44, radius: 0.70, squash: 0.68, rotation: -0.8, alpha: 0.78,
+    ax: 0.07, ay: 0.05, wx: 0.43, wy: 0.31, phase: 0.0, pulse: 0.12 },
+  // Vivid electric-blue along the left rim (7–10 o'clock).
+  { color: 'orbSky', x: -0.55, y: 0.12, radius: 0.60, squash: 1.20, rotation: 0.5, alpha: 0.70,
+    ax: 0.07, ay: 0.09, wx: 0.31, wy: 0.48, phase: 2.0, pulse: 0.14 },
+  // Electric blue pooling at lower-left.
+  { color: 'orbBlue', x: -0.22, y: 0.55, radius: 0.55, squash: 0.82, rotation: -0.8, alpha: 0.68,
+    ax: 0.07, ay: 0.06, wx: 0.37, wy: 0.29, phase: 4.5, pulse: 0.16 },
+  // Rich magenta over the right shoulder (3 o'clock).
+  { color: 'orbMagenta', x: 0.52, y: -0.1, radius: 0.65, squash: 0.95, rotation: 0.3, alpha: 0.72,
+    ax: 0.05, ay: 0.11, wx: 0.25, wy: 0.40, phase: 1.0, pulse: 0.15 },
+  // Violet-fuchsia pool in lower right (5–6 o'clock).
+  { color: 'orbViolet', x: 0.44, y: 0.52, radius: 0.62, squash: 0.80, rotation: -0.4, alpha: 0.78,
+    ax: 0.07, ay: 0.07, wx: 0.33, wy: 0.21, phase: 3.6, pulse: 0.17 },
+  // Fuchsia crest along the bottom-right (4–5 o'clock).
+  { color: 'orbFuchsia', x: 0.12, y: 0.68, radius: 0.50, squash: 0.70, rotation: 0.9, alpha: 0.66,
+    ax: 0.07, ay: 0.06, wx: 0.28, wy: 0.44, phase: 5.4, pulse: 0.18 }
 ];
 
-/* Dark navy pocket that keeps the middle of the sphere glassy and deep. */
-const POCKET = { color: 'core', x: -0.18, y: 0.05, radius: 0.36, squash: 0.92, rotation: 0.5, alpha: 0.66,
+/* Dark navy pocket that keeps the middle of the sphere glassy and deep; larger/deeper so it reads as liquid glass not cloudy. */
+const POCKET = { color: 'core', x: -0.15, y: 0.02, radius: 0.44, squash: 0.88, rotation: 0.5, alpha: 0.55,
   ax: 0.05, ay: 0.07, wx: 0.21, wy: 0.3, phase: 1.8, pulse: 0.08 };
 
-/* Warm 11 o'clock specular on top of the fluid. */
-const PEACH_SHEEN = { x: -0.34, y: -0.46, rx: 0.26, ry: 0.1, rotation: -0.8, alpha: 0.5, color: 'orbPeach' };
+/* Warm 11 o'clock specular on top of the fluid; crest pushed right up to the top-left rim. */
+const PEACH_SHEEN = { x: -0.33, y: -0.48, rx: 0.28, ry: 0.12, rotation: -0.7, alpha: 0.55, color: 'orbPeach' };
 
 function readPalette() {
   const styles = window.getComputedStyle(document.documentElement);
@@ -131,28 +131,28 @@ function drawBlob(ctx, c, r, t, palette, brightness, blob) {
 }
 
 /**
- * Thin iridescent caustic gliding across the lower-right edge. Drawn as a run of
- * short arc segments whose alpha/size taper at both ends, so it has no blunt
- * start or end like a single stroked arc would.
+ * Soft iridescent caustic that refracted light across the lower-right edge.
+ * Blended organically like a soap bubble — no sharp "smile" line, no blunt ends.
+ * Fewer segments with gentle taper for a natural dissolve.
  */
 function drawCaustic(ctx, c, r, t, palette, brightness) {
-  const segments = 16;
-  const radius = 0.56 + 0.04 * Math.sin(t * 0.37);
-  const start = (0.16 + 0.05 * Math.sin(t * 0.21)) * Math.PI;
-  const span = 0.44 * Math.PI;
+  const segments = 12;
+  const radius = 0.52 + 0.03 * Math.sin(t * 0.37);
+  const start = (0.12 + 0.03 * Math.sin(t * 0.21)) * Math.PI;
+  const span = 0.48 * Math.PI;
 
   ctx.save();
   ctx.lineCap = 'round';
   for (let i = 0; i < segments; i += 1) {
     const a0 = start + (span * i) / segments;
-    const a1 = start + (span * (i + 1)) / segments + 0.02;
+    const a1 = start + (span * (i + 1)) / segments + 0.01;
     const fade = Math.sin((Math.PI * (i + 0.5)) / segments);
     ctx.beginPath();
     ctx.arc(c, c, r * radius, a0, a1);
-    ctx.strokeStyle = withAlpha(palette.prism, 0.32 * fade * brightness);
-    ctx.lineWidth = Math.max(1, r * 0.026 * fade);
-    ctx.shadowBlur = r * 0.09;
-    ctx.shadowColor = withAlpha(palette.prism, 0.26 * fade * brightness);
+    ctx.strokeStyle = withAlpha(palette.prism, 0.2 * fade * brightness);
+    ctx.lineWidth = Math.max(1, r * 0.035 * fade);
+    ctx.shadowBlur = r * 0.06;
+    ctx.shadowColor = withAlpha(palette.prism, 0.16 * fade * brightness);
     ctx.stroke();
   }
   ctx.shadowBlur = 0;
@@ -243,23 +243,25 @@ function paint(ctx, px, t, palette, profile, brightness) {
   });
   drawCaustic(ctx, c, r, t, palette, brightness);
 
-  // 7. Vignette: keeps the edges dark so the rim light reads as glass.
+  // 7. Soft vignette: keeps the edges lightly dark so the rim light reads as glass,
+  //    with no harsh outer stroke – the fade is gentle and even.
   ctx.globalCompositeOperation = 'source-over';
-  const shade = ctx.createRadialGradient(c, c, r * 0.62, c, c, r);
+  const shade = ctx.createRadialGradient(c, c, r * 0.52, c, c, r);
   shade.addColorStop(0, withAlpha(palette.ink, 0));
-  shade.addColorStop(0.78, withAlpha(palette.ink, 0.12));
-  shade.addColorStop(1, withAlpha(palette.ink, 0.34));
+  shade.addColorStop(0.5, withAlpha(palette.ink, 0.06));
+  shade.addColorStop(1, withAlpha(palette.ink, 0.18));
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, px, px);
 
-  // 8. Glass rim: a faint full circle plus brighter arcs where the light
-  //    wraps the edge (icy white top-left, cyan bottom, warm peach opposite).
+  // 8. Glass rim: brighter arcs where the light wraps the edge (icy white top-left,
+  //    cyan contrast, warm peach opposite), no dark outer stroke.
   ctx.globalCompositeOperation = 'screen';
   const rimWidth = Math.max(1, px * 0.009);
   drawRimArc(ctx, c, c, r - rimWidth / 2, 0, TAU, palette.prism, 0.22 * brightness, rimWidth, 0);
-  drawRimArc(ctx, c, c, r - px * 0.022, Math.PI * 1.02, Math.PI * 1.56, palette.prism, 0.55 * brightness, Math.max(1, px * 0.016), px * 0.05);
-  drawRimArc(ctx, c, c, r - px * 0.022, Math.PI * 0.12, Math.PI * 0.52, palette.cyan, 0.4 * brightness, Math.max(1, px * 0.014), px * 0.045);
-  drawRimArc(ctx, c, c, r - px * 0.05, Math.PI * 1.3, Math.PI * 1.64, palette.orbPeach, 0.28 * brightness, Math.max(1, px * 0.01), px * 0.03);
+  drawRimArc(ctx, c, c, r - px * 0.018, Math.PI * 0.1, Math.PI * 0.48, palette.cyan, 0.45 * brightness, Math.max(1, px * 0.012), px * 0.04);
+  drawRimArc(ctx, c, c, r - px * 0.018, Math.PI * 1.5, Math.PI * 2.1, palette.orbPeach, 0.3 * brightness, Math.max(1, px * 0.012), px * 0.035);
+  // One subtle cyan-accent arc at bottom-left instead of a full ring.
+  drawRimArc(ctx, c, c, r - px * 0.03, Math.PI * 0.8, Math.PI * 1.4, palette.prism, 0.2 * brightness, Math.max(1, px * 0.01), px * 0.025);
 
   ctx.restore();
 }

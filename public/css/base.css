@@ -86,18 +86,20 @@ body {
 }
 
 /* Diagonal light ray (§1, §4): the reference beam is warm at the corner edge
-   (dusty rose), turns mauve/plum through its middle and lands on deep violet
-   where it reaches the orb, then dies to pure black on the left and bottom. */
+   (dusty rose/golden-rose), turns mauve/plum through its middle and lands on deep
+   violet where it reaches the orb, then dies to pure black on the left and bottom.
+   The top-left corner is kept rigorously black — no purple haze. */
 .screen::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 0;
+  /* Top-left is rigorously black — no gradient bleeds left. */
   background: radial-gradient(22% 15% at 100% 0%, var(--ray-hot), transparent 72%),
-    radial-gradient(34% 24% at 96% 2%, var(--ray-warm), transparent 74%),
-    radial-gradient(58% 36% at 82% 10%, var(--ray-plum), transparent 76%),
-    radial-gradient(74% 50% at 62% 24%, var(--ray-violet), transparent 80%),
-    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 18%, transparent 46%);
+    radial-gradient(34% 24% at 96% 2%, var(--ray-warm), transparent 68%),
+    radial-gradient(42% 30% at 80% 12%, var(--ray-plum), transparent 64%),
+    radial-gradient(62% 40% at 60% 20%, var(--ray-violet), transparent 72%),
+    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 16%, transparent 44%);
   mix-blend-mode: screen;
   pointer-events: none;
 }

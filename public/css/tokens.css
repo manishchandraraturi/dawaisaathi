@@ -53,7 +53,7 @@
   --btn-text: #120a24;
 
   /* --- Phase 7 fidelity: orb core, prismatic white, top-right light ray - */
-  --orb-core: #050214;
+  --orb-core: #040114;
   --prism-white: #f3e8ff;
   --prism-tint: #e9d5ff;
   --ray-hot: rgba(243, 232, 255, 0.26);
@@ -61,10 +61,10 @@
   --ray-soft: rgba(88, 28, 135, 0.16);
   --mic-core: #9d7bff;
 
-  /* --- Phase 7.1: warm-to-plum top-right light (measured off refer.png) -- */
-  --ray-warm: rgba(215, 148, 130, 0.28);
-  --ray-plum: rgba(148, 86, 146, 0.24);
-  --ray-violet: rgba(110, 62, 160, 0.18);
+  /* --- Phase 7.2: warm-to-plum top-right light (measured off refer.png) -- */
+  --ray-warm: rgba(220, 152, 122, 0.3);
+  --ray-plum: rgba(152, 90, 142, 0.26);
+  --ray-violet: rgba(118, 68, 168, 0.2);
 
   /* --- Phase 7.1: multi-tone orb halo + iridescent ring ----------------- */
   --orb-halo-warm: rgba(226, 178, 255, 0.3);

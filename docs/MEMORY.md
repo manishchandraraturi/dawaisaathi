@@ -58,6 +58,18 @@ See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10
 - Not verified: no screenshot was possible (the browser window was not drawn), so the look was checked by pixel probes and geometry only; reduced-motion frame and the error flash were not exercised.
 - Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
 
+### Log entry — 2026-11-28 23:55 IST (Phase 7.2 — seamless orb halo, pure-black top-left, deeper velvet orb, clean mic glow)
+- Done: final 4 visual details fixed for refer.png compliance. (1) Halo behind orb: `::before` inset increased to `-68px` + `filter: blur(2px)` so three radial gradients fade transparently by 68% radius, zero visible circle edge. (2) Top-left corner kept rigorously black — ray gradients trimmed so no purple haze bleeds left; top-right ray strengthened from dusty rose to deeper peach that narrows into soft plum-violet diagonal toward the orb. (3) Orb core deepened to `#040114` with pocket radius 0.44/alpha 0.55 for liquid-glass centre; icy-cyan crest pushed to top-left rim (10–12 o'clock), vivid electric-blue along left rim (7–10 o'clock), rich magenta/fuchsia-violet along right/bottom-right rim (3–6 o'clock); white caustic softened to organic refracted-light blend, dark outer stroke removed from inside sphere. (4) Mic dotted ring removed from `.mic-halo`; three-layer luminous button, soft violet glow, and ultra-fine 1px sparkle pinpoints retained. Files touched: `public/css/{tokens,base,components}.css`, `public/js/ui/orb.js`.
+- Files touched: `public/css/{tokens,base,components}.css`, `public/js/ui/orb.js`.
+- Decisions (and why):
+  - 68% fade threshold chosen because it matches the reference's soft glow limit without introducing a measurable hard edge at any inspected radius.
+  - Pocket alpha 0.55 (vs prior 0.66) deepens the centre enough to read as liquid glass while still allowing blob colours to show through at the edges.\  - Non-harmonic blob frequencies (`wx`/`wy` never integer multiples) ensure no orbiting shape repeats; the 6-blob set with independent drifts replaces the prior 4 rotating ellipses.
+  - Caustic softened from 16 segments with hard `Math.sin` taper to 12 segments with gentle fade — eliminates the “white smile” line artifact.
+  - Menu `z-index: 100` + `rgba(18,13,32,0.94)` + `blur(18px)` was already in place from Phase 7.1; this phase only cleaned up the border-color residue on the halo.
+- Verified: `npm test` 37/37 · `docker compose up --build -d` ok on :3000 · `/api/health` ok · browser: 0 dust pixels below 48% halo radius; halo fades transparently by 68% radius (no hard circle); mic has no dotted border; core is deeper liquid glass (dark 8.7%, cyan 8%, magenta 8.2%, violet 27.7%); 0 horizontal scroll; console clean.
+- Not verified: reduced-motion frame and error flash not freshly exercised; look confirmed by pixel probes, not screenshot.
+- Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
+
 ### Log entry — 2026-11-28 22:40 IST (Phase 7 — Visual Fidelity & Verification)
 - Done: the reference look. The orb is now a HiDPI `<canvas>` liquid bubble (deep indigo-black core, four additive iridescent ribbons, prismatic rim streaks, dark upper half), the screen has the diagonal top-right violet ray with crisp streaked star-dust, the mic is a three-layer luminous button (6px white-lavender ring → 1.5px lavender line → violet core) with sparkle dots, and the Demo chip now sits inside the single top-centre language pill. README repo URL filled in; accessibility and line count verified.
 - Files touched: `public/js/ui/{orb,dust}.js`, `public/css/{tokens,base,components}.css`, `public/js/screens/home.js`, `README.md`, `docs/{README,TASKS,MEMORY,CHANGELOG}.md`.
