@@ -1,0 +1,49 @@
+# DawaiSaathi — voice-first medicine reminder for elders in India
+
+The product **phones the elder**, speaks in their language (Hindi / Kannada / English), listens to a spoken reply ("haan, le li"), logs the dose, and alerts the family when something is wrong. No app, no typing, no login for the elder.
+
+**Round 2 prototype:** the phone call is simulated in the browser (mic + text-to-speech). Theme: Healthcare access.
+
+## Quick start (no keys needed)
+```bash
+git clone <your-public-repo-url> dawaisaathi
+cd dawaisaathi
+docker compose up --build
+```
+Open **http://localhost:3000** in **Chrome or Edge** (microphone + speech recognition work best there). The app starts without a `.env` file.
+
+## Demo in 60 seconds
+1. Choose a language (top pill).
+2. Tap the **wave** button (top-right) → "Voice Reminder Call (Simulated)".
+3. Allow the microphone. Say: **"haan, le li"** → dose logged as *Taken*.
+4. Tap wave again, say **"nahi"** → retry in 15 s (demo mode) → after 3 tries the dose is *Missed* and the family is alerted.
+5. Hold mic any time and say **"chakkar aa raha hai"** → emergency alert.
+6. Open **Dose History** (top-left) to see doses, alerts, weekly summary.
+No microphone? Use the **chat** button (bottom-left) and type the same phrases.
+
+## Optional environment variables
+Copy `.env.example` to `.env` only if you want extras.
+| Variable | Purpose | Without it |
+|---|---|---|
+| `PORT` | Server port (default 3000) | uses 3000 |
+| `GEMINI_API_KEY` | Smarter intent fallback | shows "Gemini: key not set" |
+| `GEMINI_MODEL` | Gemini model name | default in `.env.example` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Future real phone calls | shows "Real calls: key not set" |
+
+## Commands
+| Command | What it does |
+|---|---|
+| `docker compose up --build` | Build and run on port 3000 |
+| `docker compose down` | Stop |
+| `npm install && npm start` | Run without Docker (Node 20) |
+| `npm test` | Run unit/API tests (`node --test`) |
+| `POST /api/demo/reset` | Reset demo data (also in Family Setup) |
+
+## Tech
+Node 20 · Express 4.19 · vanilla JS (no bundler) · JSON file store · Web Speech API · rule-based intents (+ optional Gemini).
+
+## Project docs
+All design and build documents live in `/docs` (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
+
+## Limitations (honest)
+Browser speech recognition varies by browser; Kannada voice output depends on the device's installed voices (text is always shown); real telephony is future work; not a medical device and gives no medical advice.

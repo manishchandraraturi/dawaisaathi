@@ -1,0 +1,19 @@
+{
+  "profile": {
+    "elder":  { "id": "elder_1", "name": "Papa", "language": "hi-IN", "phone": "+910000000000" },
+    "family": { "name": "Rahul", "relation": "son", "phone": "+910000000001" }
+  },
+  "medicines": [
+    { "id": "med_bp", "name": "BP tablet", "time": "08:00", "instructions": "after breakfast", "colour": "white", "shape": "round", "stockLow": false },
+    { "id": "med_sugar", "name": "Sugar tablet", "time": "21:00", "instructions": "after dinner", "colour": "pink", "shape": "oval", "stockLow": false }
+  ],
+  "doseEvents": [
+    { "id": "dose_seed_1", "medicineId": "med_bp", "scheduledFor": "<today 08:00 IST ISO>", "status": "taken", "attempts": 1, "repromptUsed": false, "awaitingConfirm": false, "lastTranscript": "haan le li", "lastConfidence": 0.92, "lang": "hi-IN", "confirmedAt": "<today 08:02 IST ISO>", "createdAt": "<today 08:00 IST ISO>" },
+    { "id": "dose_seed_2", "medicineId": "med_sugar", "scheduledFor": "<yesterday 21:00 IST ISO>", "status": "missed", "attempts": 3, "repromptUsed": false, "awaitingConfirm": false, "lastTranscript": "nahi", "lastConfidence": 0.88, "lang": "hi-IN", "confirmedAt": null, "createdAt": "<yesterday 21:00 IST ISO>" },
+    { "id": "dose_seed_3", "medicineId": "med_bp", "scheduledFor": "<yesterday 08:00 IST ISO>", "status": "taken", "attempts": 2, "repromptUsed": false, "awaitingConfirm": false, "lastTranscript": "ho gaya", "lastConfidence": 0.9, "lang": "hi-IN", "confirmedAt": "<yesterday 08:20 IST ISO>", "createdAt": "<yesterday 08:00 IST ISO>" }
+  ],
+  "alerts": [
+    { "id": "alert_seed_1", "type": "MISSED_DOSE", "severity": "high", "message": "Papa missed the 9:00 pm Sugar tablet after 3 calls.", "doseId": "dose_seed_2", "createdAt": "<yesterday 21:45 IST ISO>", "acknowledged": false }
+  ],
+  "settings": { "demoMode": true, "retrySeconds": 15, "realRetrySeconds": 900 }
+}

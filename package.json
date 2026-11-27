@@ -1,0 +1,15 @@
+{
+  "name": "dawai-saathi",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "description": "DawaiSaathi - voice-first medicine reminder",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "4.19.2",
+    "dotenv": "16.4.5"
+  }
+}

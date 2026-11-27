@@ -1,0 +1,98 @@
+# API.md — Endpoints (all JSON, base `http://localhost:3000`)
+
+Auth: **none** (prototype). Content-Type `application/json`. Errors: `{ "error": { "code": "BAD_REQUEST", "message": "…" } }` with status 400/404/500.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | Liveness + integration flags |
+| GET | `/api/profile` | Elder, family, medicines, settings |
+| PUT | `/api/profile` | Update profile/medicines/settings |
+| POST | `/api/call/start` | Start Voice Reminder Call (F1) |
+| POST | `/api/call/turn` | Send one spoken reply of a reminder call |
+| POST | `/api/call/inbound` | Elder speaks anytime — Voice Check-in (F2) |
+| GET | `/api/doses` | List dose events |
+| GET | `/api/doses/summary` | Weekly Summary (F7) |
+| GET | `/api/alerts` | List alerts |
+| POST | `/api/alerts/:id/ack` | Acknowledge alert |
+| POST | `/api/demo/reset` | Reset demo data (F12) |
+
+## GET /api/health
+`200` → `{ "status":"ok", "time":"ISO", "integrations": { "gemini": false, "twilio": false } }`
+
+## GET /api/profile
+`200` → `{ "profile": {elder,family}, "medicines": [...], "settings": {...} }`
+
+## PUT /api/profile
+Body (any subset): `{ "profile":{ "elder":{"name","language"}, "family":{"name","relation"} }, "medicines":[{id?,name,time,instructions,colour,shape}], "settings":{ "demoMode":bool } }`
+Validation: name 1–40 chars; language ∈ {hi-IN,kn-IN,en-IN}; time `^([01]\d|2[0-3]):[0-5]\d$`; max 8 medicines. `400` on failure. `200` → updated profile.
+
+## POST /api/call/start
+Body: `{ "medicineId": "med_bp" | null, "lang": "hi-IN" }` (null → next due or first medicine)
+`200` → `{ "doseId":"dose_…", "medicine":{id,name,colour,shape}, "greeting":{ "text":"…", "lang":"hi-IN" }, "attempt":1, "state":"ASKED" }`
+
+## POST /api/call/turn
+Body: `{ "doseId":"dose_…", "text":"haan le li", "sttConfidence":0.91, "lang":"hi-IN", "silence":false }`
+`silence:true` means nothing heard for 6 s (text empty).
+`200` →
+```json
+{
+  "intent": "DOSE_TAKEN",
+  "confidence": 0.91,
+  "reply": { "text": "बहुत अच्छा। धन्यवाद।", "lang": "hi-IN" },
+  "state": "TAKEN",
+  "doseStatus": "taken",
+  "attempt": 1,
+  "retryInSec": null,
+  "alert": null,
+  "end": true
+}
+```
+**state values:** `ASKED` (listen again) · `CONFIRMING` (asked "sahi?") · `REPEAT` (asked to repeat) · `RETRY_SCHEDULED` (end now, call again in `retryInSec`) · `TAKEN` · `MISSED` · `UNCONFIRMED` · `EMERGENCY` · `STOPPED`. `end:true` → UI stops listening.
+Errors: `404 DOSE_NOT_FOUND`, `400 BAD_REQUEST`.
+
+## POST /api/call/inbound
+Body: `{ "text":"tablets khatam ho rahi hain", "sttConfidence":0.85, "lang":"hi-IN" }`
+`200` → `{ "intent":"STOCK_LOW", "confidence":0.9, "reply":{text,lang}, "alert":{...}|null }`
+Intents handled: `STOCK_LOW`, `UNWELL`, `STOP_CALLS`, else a gentle "I'm listening" line.
+
+## GET /api/doses
+Query: `range=today|yesterday|week|all` (default all), `status=taken|pending|missed|unconfirmed`, `q=text` (medicine name).
+`200` → `{ "doses":[ {…doseEvent, "medicineName":"BP tablet"} ] }` newest first.
+
+## GET /api/doses/summary
+`200` → `{ "taken":19, "total":21, "from":"ISO", "to":"ISO", "text":{ "en-IN":"Papa took 19 of 21 doses this week.", "hi-IN":"…", "kn-IN":"…" } }`
+
+## GET /api/alerts
+`200` → `{ "alerts":[…] }` newest first. `POST /api/alerts/:id/ack` → `200 { "alert":{…acknowledged:true} }` / `404`.
+
+## POST /api/demo/reset
+`200` → `{ "ok": true }` (reseeds db.json).
+
+## Intent keywords (lib/intent.js — extend, don't remove)
+Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET (incl. negations) → DOSE_TAKEN → UNKNOWN**. Exact phrase match → confidence 0.9; token match → 0.7; none → 0.3.
+| Intent | Hindi (Devanagari / Roman) | Kannada (script / Roman) | English |
+|---|---|---|---|
+| DOSE_TAKEN | हाँ, हां, ले ली, ले लिया, ho gaya, ले ली दवाई / haan, le li, le liya, kha li | ಹೌದು, ಆಯ್ತು, ತಗೊಂಡೆ, ತೆಗೆದುಕೊಂಡೆ / haudu, aytu, tagonde | yes, taken, done, i took it |
+| DOSE_NOT_YET | नहीं, अभी नहीं, बाद में, नहीं ली / nahi, abhi nahi, baad mein, nahi li | ಇಲ್ಲ, ಇನ್ನೂ ಇಲ್ಲ, ಆಮೇಲೆ / illa, innu illa, aamele | no, not yet, later |
+| CONFUSED_WHICH | कौन सी गोली, कौन सी दवाई / kaunsi goli | ಯಾವ ಮಾತ್ರೆ / yava matre | which tablet, which one |
+| STOCK_LOW | खत्म, खत्म हो रही, दवाई ख़त्म / khatam | ಮುಗಿಯುತ್ತಿದೆ, ಖಾಲಿ / mugiyuttide, khaali | finishing, running out, out of tablets |
+| UNWELL | चक्कर, सीने में दर्द, सांस, गिर गया / chakkar, seene mein dard, saans, gir gaya | ತಲೆ ಸುತ್ತು, ಎದೆ ನೋವು, ಉಸಿರು / tale suttu, ede novu | dizzy, chest pain, can't breathe, fell, unwell |
+| STOP_CALLS | मत करो फोन, बंद करो / mat karo, band karo | ಕರೆ ಮಾಡಬೇಡ / kare maadabeda | stop calling, don't call |
+Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/no/not/didn't) **and** a taken-word → `DOSE_NOT_YET`.
+
+## Spoken lines (lib/phrases.js) — `{name}` elder name, `{medicine}`, `{time}` (e.g. "8:00"), `{colour}`, `{shape}`
+| Key | hi-IN | kn-IN | en-IN |
+|---|---|---|---|
+| greeting | नमस्ते {name}, मैं आपकी दवाई साथी बोल रही हूँ। {time} बजे हैं। {medicine} का समय है। आपने ले ली? | ನಮಸ್ಕಾರ {name}, ನಾನು ನಿಮ್ಮ ದವಾಯಿ ಸಾಥಿ. {time} ಆಗಿದೆ. {medicine} ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ. ತೆಗೆದುಕೊಂಡಿರಾ? | Namaste {name}, this is your medicine companion. It is {time}. Time for your {medicine}. Did you take it? |
+| taken | बहुत अच्छा। धन्यवाद। | ತುಂಬಾ ಒಳ್ಳೆಯದು. ಧನ್ಯವಾದ. | Very good. Thank you. |
+| retry | ठीक है, थोड़ी देर बाद फिर फोन करूँगी। | ಸರಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. | Okay, I will call again in a little while. |
+| repeat | आवाज़ साफ़ नहीं आ रही। हाँ या ना में बताइए। | ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ. | I could not hear clearly. Please say yes or no. |
+| confirm | आपने दवाई ले ली, सही? | ನೀವು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿರಿ, ಸರಿಯೇ? | You took the tablet, correct? |
+| describe | यह {colour} {shape} गोली है, {medicine}। ले ली? | ಇದು {colour} {shape} ಮಾತ್ರೆ, {medicine}. ತೆಗೆದುಕೊಂಡಿರಾ? | It is the {colour} {shape} tablet, {medicine}. Did you take it? |
+| emergency | मैं अभी आपके घरवालों को फोन कर रही हूँ। ज़्यादा खराब लगे तो 108 डायल कीजिए। | ನಾನು ಈಗಲೇ ಮನೆಯವರಿಗೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. ತುಂಬಾ ಕೆಟ್ಟದಾಗಿದ್ದರೆ 108 ಗೆ ಕರೆ ಮಾಡಿ. | I am calling your family right now. If it feels serious, dial 108. |
+| stock | ठीक है, दवाई खत्म होने की बात घरवालों को बता दूँगी। | ಸರಿ, ಮಾತ್ರೆ ಖಾಲಿಯಾಗುತ್ತಿರುವುದನ್ನು ಮನೆಯವರಿಗೆ ತಿಳಿಸುತ್ತೇನೆ. | Okay, I will tell your family the tablets are finishing. |
+| stopped | ठीक है, अब फोन नहीं करूँगी। घरवालों को बता दूँगी। | ಸರಿ, ಇನ್ನು ಕರೆ ಮಾಡುವುದಿಲ್ಲ. ಮನೆಯವರಿಗೆ ತಿಳಿಸುತ್ತೇನೆ. | Okay, I will stop calling and let your family know. |
+| unknown | मैं सुन रही हूँ। हाँ या ना बोलिए। | ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ. | I am listening. Please say yes or no. |
+| unconfirmed | ठीक है, मैं घरवालों को बता दूँगी कि पक्का नहीं हुआ। | ಸರಿ, ಖಚಿತವಾಗಲಿಲ್ಲ ಎಂದು ಮನೆಯವರಿಗೆ ತಿಳಿಸುತ್ತೇನೆ. | Okay, I will let your family know it was not confirmed. |
+| wrongPerson | ठीक है, मैं थोड़ी देर बाद फिर फोन करूँगी। | ಸರಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. | Okay, I will call back shortly. |
+Family alert messages (English only): `MISSED_DOSE` "{name} missed the {time} {medicine} after 3 calls." · `EMERGENCY` "{name} said they feel unwell: \"{transcript}\". Please call now." · `STOCK_LOW` "{name} says the {medicine} is finishing." · `STOP_REQUESTED` "{name} asked to stop reminder calls." · `UNCONFIRMED` "Could not confirm if {name} took the {medicine}."

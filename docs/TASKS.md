@@ -1,0 +1,108 @@
+# TASKS.md — Phased plan for DawaiSaathi
+
+**Rule:** Start the next phase **only after** the current phase is complete and its checks pass. Update `MEMORY.md` after every phase. Budget ≈ 22 h over 3 days (deadline 30 Nov, 11:59 pm IST; aim to submit by evening of 30 Nov).
+
+| Phase | Name | Depends on | Budget |
+|---|---|---|---|
+| 0 | Foundation | — | 1 h |
+| 1 | Design System & Screens | 0 | 3 h |
+| 2 | Data & API | 0 | 1.5 h |
+| 3 | Voice Engine | 1, 2 | 2.5 h |
+| 4 | Core Reminder Call Flow (F1, F2) | 3 | 3 h |
+| 5 | Family Side (F5, F6, F7, F8) | 2, 4 | 2.5 h |
+| 6 | Robustness (F3, F4, F9, F10, F11) | 4 | 2.5 h |
+| 7 | Polish & Verify | 5, 6 | 2 h |
+| 8 | Submission Package | 7 | 4 h |
+
+Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 · Day 3 (29 Nov) Phases 7–8 · 30 Nov buffer + submit.
+
+## Phase 0 — Foundation
+- [x] `package.json` (express 4.19.2, dotenv 16.4.5; scripts `start`, `test`)
+- [x] `server/index.js` serving `public/` and `/api/health`
+- [x] `public/index.html` with black screen + text "DawaiSaathi"
+- [x] `Dockerfile` (node:20-alpine), `docker-compose.yml` (ports `3000:3000`, volume `./data:/app/data`)
+- [x] `.env.example`, `.dockerignore`, `.gitignore`
+- [x] Copy all docs into `docs/`
+**Done when:** `docker compose up --build` → open `http://localhost:3000` shows main screen with no `.env`; `curl localhost:3000/api/health` returns `{"status":"ok"}`.
+**Checks:** compose boots <30 s; no secrets in repo.
+
+## Phase 1 — Design System & Screens
+- [ ] `css/tokens.css` (every token in DESIGN.md §3)
+- [ ] `css/base.css` (font, backdrop, phone frame, status bar, mobile fallback)
+- [ ] `ui/orb.js` + orb CSS with 5 states
+- [ ] `ui/dust.js` star-dust canvas
+- [ ] Inline SVG icons (12 listed)
+- [ ] Voice Home static layout (pills, orb, title, controls)
+- [ ] Running state layout (transcript + glass reply card)
+- [ ] Dose History static layout (search, sections, list cards with mock data)
+- [ ] Family Setup static layout
+- [ ] Hash router `#/`, `#/history`, `#/setup`
+**Done when:** screens visually match the reference image side by side at 390×844.
+**Checks:** no console errors; Lighthouse accessibility ≥ 90; mobile ≤ 480 px full-screen works.
+
+## Phase 2 — Data & API
+- [x] `lib/store.js` (load, atomic save, reseed if missing/corrupt)
+- [x] `server/data/seed.json` (see DATABASE.md)
+- [x] Routes: `profile`, `doses`, `alerts`, `demo` (reset)
+- [x] Input validation (SECURITY.md)
+- [x] `tests/api.test.js` for each route
+**Done when:** all routes in API.md (except `call/*`) respond with documented shapes.
+**Checks:** `node --test` passes; deleting `data/db.json` and restarting reseeds.
+
+## Phase 3 — Voice Engine
+- [ ] `voice/stt.js` (feature-detect, `lang`, `interimResults`, confidence, 6 s silence timer, error events)
+- [ ] `voice/tts.js` (voice pick by lang, fallback voice, `onboundary` events, cancel)
+- [ ] Language switch wired to state + `html lang`
+- [ ] Mic permission-denied and unsupported-browser handling (enables F11)
+- [ ] Orb state wired to `callState`
+**Done when:** on Voice Home, tapping mic shows live transcript; a test sentence is spoken aloud in hi-IN and en-IN; Kannada falls back with notice if no voice.
+**Checks:** test in Chrome desktop + Android Chrome; denied-permission toast shown.
+
+## Phase 4 — Core Reminder Call Flow (F1, F2)
+- [ ] `lib/phrases.js` (hi/kn/en lines from API.md)
+- [ ] `lib/intent.js` rule-based classifier (keywords hi/kn/en, script + Roman, negations)
+- [ ] `lib/dialogue.js` turn state machine (attempts, retry, taken, missed)
+- [ ] Routes `POST /api/call/start`, `/api/call/turn`, `/api/call/inbound`
+- [ ] `voice/callFlow.js` loop: start → speak → listen → turn → render → repeat/end
+- [ ] Word-by-word highlight in reply card
+- [ ] Wave button starts Voice Reminder Call (Simulated)
+- [ ] `tests/intent.test.js`, `tests/dialogue.test.js`
+**Done when:** full flow works by voice: reminder → "haan le li" → dose `taken` → "Bahut accha". "Nahi" → retry in 15 s (demo) → after 3 → `missed` + alert.
+**Checks:** ≥ 90% of phrases in TESTING.md table classified right; flow completes in < 60 s.
+
+## Phase 5 — Family Side (F5, F6, F7, F8)
+- [ ] Dose History live data, grouping Today/Yesterday, search, status filter
+- [ ] Alerts block + acknowledge
+- [ ] Weekly Summary card + speak button (`GET /api/doses/summary`)
+- [ ] Family Setup form → `PUT /api/profile`; add/remove medicine
+- [ ] (Should-have) Voice Setup F13 simple regex parse
+**Done when:** a completed call appears in Dose History within 1 s; setup edits change the next reminder.
+**Checks:** edits persist after container restart (volume).
+
+## Phase 6 — Robustness (F3, F4, F9, F10, F11)
+- [ ] Noise & Confidence Guard thresholds (RULES.md §9)
+- [ ] Silence handling (reprompt once)
+- [ ] Hinglish/mixed-language tests; script + Roman keywords
+- [ ] Emergency phrases always escalate (F9); stock request alert (F10)
+- [ ] Text Fallback input (F11) calls the same `/api/call/turn`
+- [ ] "Wrong person answers" and "stop calling" intents
+- [ ] (Should-have) `lib/gemini.js` optional fallback + "key not set" chip (F14)
+**Done when:** every scenario in TESTING.md §3 behaves as specified.
+**Checks:** full test suite green; manual noisy-room test (play TV audio) shows repeat prompt.
+
+## Phase 7 — Polish & Verify
+- [ ] Pixel pass vs reference image (DESIGN.md)
+- [ ] Reduced-motion, focus rings, aria labels
+- [ ] README complete (README.md)
+- [ ] Clean-clone test: fresh folder → `docker compose up --build` → main screen, no keys
+- [ ] ≥ 300 own lines confirmed (`git ls-files | xargs wc -l`)
+- [ ] Friend test: someone else clones and runs
+**Done when:** TESTING.md final checklist 100% ticked.
+
+## Phase 8 — Submission Package
+- [ ] Push to **public** GitHub repo; verify in incognito window
+- [ ] Pitch deck PDF (≤ 10 MB, text-based; PITCH_AND_DEMO.md)
+- [ ] Demo video ≤ 3 min recorded in Chrome, uploaded to YouTube (public/unlisted)
+- [ ] (Optional) deploy HTTPS live link (DEPLOYMENT.md)
+- [ ] Tick the 4 checkboxes on the submit form; submit **once**; keep everything public until 2 Dec
+**Done when:** submission accepted and verification email (if any) handled.
