@@ -53,13 +53,39 @@
   --btn-text: #120a24;
 
   /* --- Phase 7 fidelity: orb core, prismatic white, top-right light ray - */
-  --orb-core: #060314;
+  --orb-core: #050214;
   --prism-white: #f3e8ff;
   --prism-tint: #e9d5ff;
   --ray-hot: rgba(243, 232, 255, 0.26);
   --ray-core: rgba(139, 92, 246, 0.3);
   --ray-soft: rgba(88, 28, 135, 0.16);
   --mic-core: #9d7bff;
+
+  /* --- Phase 7.1: warm-to-plum top-right light (measured off refer.png) -- */
+  --ray-warm: rgba(215, 148, 130, 0.28);
+  --ray-plum: rgba(148, 86, 146, 0.24);
+  --ray-violet: rgba(110, 62, 160, 0.18);
+
+  /* --- Phase 7.1: multi-tone orb halo + iridescent ring ----------------- */
+  --orb-halo-warm: rgba(226, 178, 255, 0.3);
+  --orb-halo-violet: rgba(109, 40, 217, 0.34);
+  --orb-halo-blue: rgba(56, 132, 255, 0.18);
+  --ring-top: rgba(233, 213, 255, 0.85);
+  --ring-mid: rgba(196, 181, 253, 0.5);
+  --ring-bottom: rgba(167, 139, 250, 0.8);
+
+  /* --- Phase 7.1: liquid orb fluid palette (refer.png sphere) ----------- */
+  --orb-cyan: #7dd3fc;
+  --orb-sky: #38bdf8;
+  --orb-blue: #2563eb;
+  --orb-magenta: #d946ef;
+  --orb-fuchsia: #9333ea;
+  --orb-violet: #6d28d9;
+  --orb-peach: #ffe4d6;
+
+  /* --- Phase 7.1: frosted dropdown surface ----------------------------- */
+  --menu-surface: rgba(18, 13, 32, 0.94);
+  --menu-border: rgba(255, 255, 255, 0.16);
 
   /* --- Typography (§5) -------------------------------------------------- */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',

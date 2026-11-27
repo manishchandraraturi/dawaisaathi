@@ -20,6 +20,23 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 7.1 — Visual Polish] — 2026-11-28
+### Changed
+- `public/js/ui/orb.js`: the orb is no longer four revolving ellipses. It is a midnight-navy core (`--orb-core: #050214`) under six large morphing fluid blobs — icy cyan on the top-left rim, sky/electric blue down the left, magenta on the right shoulder, violet and fuchsia pooling bottom-right — plus a drifting dark pocket, a warm 11 o'clock sheen, a tapered lower-right caustic and three rim arcs. Each blob drifts on two non-harmonic sines so nothing orbits.
+- `public/js/ui/dust.js`: star-dust is restricted to the upper-right beam and fade-weighted out between 33% and 47% of the screen height, so no particle reaches the hero title; recycled dots get a fresh fade-weighted alpha.
+- `public/css/base.css`: the top-right ray is warm at the corner (dusty rose), mauve/plum through the beam and deep violet near the orb, falling to pure black on the left and bottom.
+- `public/css/components.css`: multi-tone halo behind the orb (warm lavender top, violet-indigo lower right, cool blue left), directional three-tone `box-shadow` glow, iridescent 1.5px ring painted with a masked gradient, error flash via `drop-shadow`, mic sparkles grouped into a 58–67px band, near-opaque frosted menu surface.
+- `public/css/screens.css`: top bar at `z-index: 100` (the dropdown can no longer paint under the sphere), menu centred under the pill, hero title 22px lower.
+- `public/css/tokens.css`: ray/halo/ring/menu tokens and the seven-colour liquid palette (`--orb-cyan`, `--orb-sky`, `--orb-blue`, `--orb-magenta`, `--orb-fuchsia`, `--orb-violet`, `--orb-peach`).
+
+### Fixed
+- `palette.peach` was never defined, so the warm rim arc drew nothing (now `palette.orbPeach`); the orb palette was pruned to the keys actually read.
+- A cold load could leave the orb canvas permanently blank: the first animation frame ran before insertion, the loop stopped itself and nothing restarted it. The loop now survives until the canvas is attached and `resize()` restarts it.
+
+### Notes
+- tests: `npm test` 37/37 · docker: `docker compose up --build -d` ok · `/api/health` ok
+- browser: 0 dust pixels below 48% height, sparkles 58–67px from the mic centre, dropdown (hindi/kannada/English) at `z-index: 100` painted above the orb, 0 horizontal scroll, console clean
+
 ## [Phase 7 — Visual Fidelity & Verification] — 2026-11-28
 ### Added
 - `public/js/ui/orb.js`: the hero orb is now a HiDPI `<canvas>` liquid soap bubble — deep `#060314` core, four additive iridescent ribbons (cyan, electric blue, magenta, violet, pink prismatics), rim specular streaks and glass rim; 5 states drive flow speed/brightness/swell and a static frame under `prefers-reduced-motion`.

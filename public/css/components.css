@@ -14,19 +14,43 @@
   flex: 0 0 auto;
 }
 
+/* Layered halo behind the sphere: warm lavender-rose on top, violet-indigo on
+   the lower right, cool blue tint on the left (refer.png glow is not one
+   uniform purple). Pure gradients, so it costs nothing to animate. */
+.orb-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -56px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(46% 44% at 58% 20%, var(--orb-halo-warm), transparent 72%),
+    radial-gradient(54% 52% at 76% 78%, var(--orb-halo-violet), transparent 74%),
+    radial-gradient(44% 46% at 20% 54%, var(--orb-halo-blue), transparent 76%);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.orb-wrap--listening::before,
+.orb-wrap--speaking::before {
+  opacity: 1;
+}
+
 .orb-wrap--sm {
   --orb-size: 104px;
 }
 
 .orb {
   position: relative;
+  z-index: 1;
   width: var(--orb-size, 140px);
   height: var(--orb-size, 140px);
   border-radius: 50%;
   /* Fallback wash behind the canvas; the canvas paints the liquid sphere. */
   background: radial-gradient(circle at 70% 80%, rgba(249, 168, 212, 0.85) 0%, transparent 45%),
     radial-gradient(circle at 30% 25%, var(--cyan-300) 0%, var(--blue-500) 18%, var(--indigo-900) 45%, var(--orb-night) 72%);
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 0 60px rgba(139, 92, 246, 0.45);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 -22px 44px -10px var(--orb-halo-warm),
+    22px 26px 54px -8px var(--orb-halo-violet), -20px 10px 46px -12px var(--orb-halo-blue);
   animation: orb-breathe 6s ease-in-out infinite;
 }
 
@@ -40,12 +64,20 @@
   pointer-events: none;
 }
 
+/* Crisp 1.5px ring with an iridescent tint: a gradient painted inside a 1.5px
+   padding band (the `exclude` mask keeps only that band), so the ring is not a
+   flat purple line like a plain border would be. */
 .orb-ring {
   position: absolute;
   inset: -12px;
+  z-index: 2;
+  padding: 1.5px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-ring);
-  box-shadow: 0 0 24px rgba(139, 92, 246, 0.35), inset 0 0 18px rgba(139, 92, 246, 0.25);
+  background: linear-gradient(158deg, var(--ring-top) 0%, var(--ring-mid) 46%, var(--ring-bottom) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   pointer-events: none;
 }
 
@@ -94,11 +126,11 @@
 
 .orb-wrap--speaking .orb {
   animation: orb-speak 0.9s ease-in-out infinite;
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.4), 0 0 70px rgba(139, 92, 246, 0.52);
 }
 
 .orb-wrap--error .orb-ring {
-  border-color: var(--error);
+  background: var(--error);
+  filter: drop-shadow(0 0 10px var(--error));
   animation: orb-error-flash 1s ease-out 1;
 }
 
@@ -145,10 +177,10 @@
 
 @keyframes orb-error-flash {
   0% {
-    box-shadow: 0 0 28px rgba(248, 113, 113, 0.75), inset 0 0 18px rgba(248, 113, 113, 0.5);
+    filter: drop-shadow(0 0 22px var(--error));
   }
   100% {
-    box-shadow: 0 0 24px rgba(139, 92, 246, 0.35), inset 0 0 18px rgba(139, 92, 246, 0.25);
+    filter: drop-shadow(0 0 8px var(--error));
   }
 }
 
@@ -172,17 +204,21 @@
   pointer-events: none;
 }
 
-/* Scattered sparkle dots around the button (§4 mic, reference glow). */
+/* Sparkle dots live only in the mic's halo band (50–68px from the centre, i.e.
+   the 140px box below) — the black space above the controls stays clean. */
 .mic-sparkles {
   position: absolute;
-  inset: -16px;
+  width: 140px;
+  height: 140px;
   border-radius: 50%;
-  background: radial-gradient(circle at 22% 17%, var(--prism-white) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 79% 12%, var(--prism-tint) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 94% 56%, var(--violet-300) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 7% 61%, var(--prism-white) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 63% 95%, var(--violet-300) 0 1.1px, transparent 1.7px),
-    radial-gradient(circle at 31% 89%, var(--prism-tint) 0 1px, transparent 1.5px);
+  background: radial-gradient(circle at 50% 2%, var(--prism-white) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 70% 12%, var(--prism-tint) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 90% 28%, var(--violet-300) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 84% 78%, var(--prism-white) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 52% 97%, var(--violet-300) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 12% 70%, var(--prism-tint) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 16% 26%, var(--prism-white) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 30% 10%, var(--violet-300) 0 1px, transparent 1.6px);
   opacity: 0.75;
   pointer-events: none;
   animation: sparkle-twinkle 4.5s ease-in-out infinite;
@@ -761,17 +797,20 @@
 
 /* --- Menus (§8) -------------------------------------------------------- */
 
+/* Sits above the orb (z-index 100 on `.topbar`) on a near-opaque frosted
+   surface: the menu is read over the brightest part of the screen, so a 10%
+   glass card made the items hard to read. */
 .menu {
   position: absolute;
-  z-index: 30;
+  z-index: 100;
   min-width: 180px;
   padding: var(--space-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--menu-border);
   border-radius: var(--radius-card);
-  background: radial-gradient(80% 60% at 100% 0%, var(--glow-violet), transparent 70%), var(--surface-glass);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  background: var(--menu-surface);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
 }
 
 .menu__item {

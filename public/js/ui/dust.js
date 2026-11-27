@@ -1,10 +1,12 @@
 /*
  * dust.js — star-dust canvas (DESIGN.md §4).
  *
- * The dots sit along the diagonal light ray that enters at the top-right corner
- * and falls towards the orb, so the beam reads as lit air rather than an overlay.
- * They are 1–2px crisp white-lavender points (no blur), drifting slowly upward,
- * with a gentle per-dot twinkle. One static frame under prefers-reduced-motion.
+ * The dots sit only in the upper-right diagonal beam that enters at the top-right
+ * corner and falls towards the orb, so the beam reads as lit air rather than an
+ * overlay. They never reach the middle of the screen: the beam is cut at ~47%
+ * of the height and its alpha fades out from 33%, well above the hero title, so
+ * the text sits on clean black. 1–2px crisp points (no blur), slow upward drift,
+ * gentle per-dot twinkle. One static frame under prefers-reduced-motion.
  */
 
 const DOT_COUNT = 140;
@@ -13,6 +15,11 @@ const MAX_DPR = 3;
 
 /* Beam line: from just outside the top-right corner to the orb centre. */
 const BEAM = { x1: 1.02, y1: -0.08, x2: 0.34, y2: 0.8 };
+
+/* Upper zone only: 0.68 along the beam ends around 48% of the screen height. */
+const BEAM_END = 0.68;
+const FADE_START = 0.33;
+const FADE_END = 0.47;
 
 export function startDust(canvas) {
   const ctx = canvas.getContext('2d');
@@ -41,9 +48,19 @@ export function startDust(canvas) {
   let height = 0;
   let frameId = null;
 
+  /* Smooth 1 → 0 ramp between the two height fractions (smoothstep). */
+  function zoneFade(y) {
+    const start = FADE_START * height;
+    const end = FADE_END * height;
+    if (y <= start) return 1;
+    if (y >= end) return 0;
+    const k = (y - start) / (end - start);
+    return 1 - k * k * (3 - 2 * k);
+  }
+
   function beamPoint() {
     // Bias towards the top-right end of the beam, where the light is strongest.
-    const t = Math.pow(Math.random(), 1.35);
+    const t = BEAM_END * Math.pow(Math.random(), 1.35);
     const x = (BEAM.x1 + (BEAM.x2 - BEAM.x1) * t) * width;
     const y = (BEAM.y1 + (BEAM.y2 - BEAM.y1) * t) * height;
 
@@ -53,18 +70,25 @@ export function startDust(canvas) {
 
     return {
       x: x + jitter * spread,
-      y: y + jitter * spread * 0.75,
+      y: y + jitter * spread * 0.75 * zoneFade(y),
       t
     };
   }
 
   function makeDot() {
-    const point = beamPoint();
+    // Resample until the dot is visible, so no faint dots land in the text area.
+    let point = beamPoint();
+    let fade = zoneFade(point.y);
+    for (let attempt = 0; attempt < 6 && fade < 0.05; attempt += 1) {
+      point = beamPoint();
+      fade = zoneFade(point.y);
+    }
+
     return {
       x: point.x,
       y: point.y,
       radius: 0.5 + Math.random() * 0.5, // 1–2px diameter
-      alpha: 0.22 + Math.random() * 0.58,
+      alpha: (0.22 + Math.random() * 0.58) * fade,
       twinkle: 0.6 + Math.random() * 1.8,
       phase: Math.random() * Math.PI * 2,
       tinted: Math.random() < 0.45
@@ -92,10 +116,14 @@ export function startDust(canvas) {
       dot.y -= DRIFT_PER_FRAME;
       dot.x += 0.02;
       if (dot.y < -2) {
-        // Recycle at the beam source so the field never empties.
-        const point = beamPoint();
-        dot.y = point.y < 0 ? point.y - height * 0.05 : point.y;
-        dot.x = point.x;
+        // Recycle at the beam source so the field never empties, keeping the new
+        // dot's fade-weighted alpha instead of the old one's.
+        const fresh = makeDot();
+        dot.x = fresh.x;
+        dot.y = fresh.y < 0 ? fresh.y - height * 0.05 : fresh.y;
+        dot.alpha = fresh.alpha;
+        dot.radius = fresh.radius;
+        dot.tinted = fresh.tinted;
       }
     }
     paint(ts / 1000);

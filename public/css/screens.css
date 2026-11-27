@@ -18,8 +18,11 @@
   padding: 8px var(--screen-pad) 0;
 }
 
+/* The top bar owns a stacking context above the orb and the dust layer, so an
+   open dropdown can never be painted behind the sphere. */
 .topbar {
   position: relative;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -73,7 +76,8 @@
    block for the dropdown menu. */
 .home__lang .menu {
   top: 48px;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .topbar__spacer {
@@ -92,8 +96,10 @@
   padding-bottom: var(--space-8);
 }
 
+/* refer.png leaves a visibly larger gap under the ring than 32px, so the title
+   sits 22px lower while the prompt keeps its 80px so nothing crowds. */
 .home__title {
-  margin-top: var(--space-8);
+  margin-top: 54px;
   max-width: 300px;
 }
 

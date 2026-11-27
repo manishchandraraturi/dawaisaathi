@@ -85,15 +85,19 @@ body {
     linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
 }
 
-/* Diagonal light ray (§1, §4): streams in at the top-right corner (85% 0%) and
-   falls towards the orb, dissolving into pure black on the left and bottom. */
+/* Diagonal light ray (§1, §4): the reference beam is warm at the corner edge
+   (dusty rose), turns mauve/plum through its middle and lands on deep violet
+   where it reaches the orb, then dies to pure black on the left and bottom. */
 .screen::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(46% 28% at 88% -4%, var(--ray-hot), transparent 72%),
-    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 22%, transparent 55%);
+  background: radial-gradient(22% 15% at 100% 0%, var(--ray-hot), transparent 72%),
+    radial-gradient(34% 24% at 96% 2%, var(--ray-warm), transparent 74%),
+    radial-gradient(58% 36% at 82% 10%, var(--ray-plum), transparent 76%),
+    radial-gradient(74% 50% at 62% 24%, var(--ray-violet), transparent 80%),
+    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 18%, transparent 46%);
   mix-blend-mode: screen;
   pointer-events: none;
 }
