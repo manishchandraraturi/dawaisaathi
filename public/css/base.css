@@ -85,9 +85,23 @@ body {
     linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
 }
 
+/* Diagonal light ray (§1, §4): streams in at the top-right corner (85% 0%) and
+   falls towards the orb, dissolving into pure black on the left and bottom. */
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(46% 28% at 88% -4%, var(--ray-hot), transparent 72%),
+    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 22%, transparent 55%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
 .dust {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -96,6 +110,7 @@ body {
 .app {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -256,6 +271,9 @@ textarea {
 @media (max-width: 480px) {
   body {
     display: block;
+    /* `place-items` also aligns block-level children, so the desktop centring
+       must be reset or the phone frame shrinks to zero width here. */
+    place-items: normal;
     min-height: 100dvh;
     padding: 0;
     background: var(--bg-0);
@@ -263,6 +281,7 @@ textarea {
 
   .backdrop {
     display: block;
+    place-items: normal;
   }
 
   .phone {

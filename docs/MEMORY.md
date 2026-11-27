@@ -15,10 +15,10 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7 — Polish & Verify (next)
-- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness
+- **Current phase:** Phase 8 — Submission Package (next)
+- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
-- **Remaining:** Phases 7, 8; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
+- **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
 
 ## Phase tracker
 | Phase | Status |
@@ -30,7 +30,7 @@
 | 4 Core Reminder Call Flow | ✅ done (F1, F2) |
 | 5 Family Side | 🟡 F5–F8 + summary speech done; F13 voice setup pending |
 | 6 Robustness | ✅ done (F3, F4, F9, F10, F11; F14 fallback without the chip) |
-| 7 Polish & Verify | ☐ |
+| 7 Polish & Verify | 🟡 visual/a11y/README/lines done; clean-clone + friend test open |
 | 8 Submission Package | ☐ |
 
 ## Important decisions (see DECISIONS.md for reasons)
@@ -43,6 +43,21 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 22:40 IST (Phase 7 — Visual Fidelity & Verification)
+- Done: the reference look. The orb is now a HiDPI `<canvas>` liquid bubble (deep indigo-black core, four additive iridescent ribbons, prismatic rim streaks, dark upper half), the screen has the diagonal top-right violet ray with crisp streaked star-dust, the mic is a three-layer luminous button (6px white-lavender ring → 1.5px lavender line → violet core) with sparkle dots, and the Demo chip now sits inside the single top-centre language pill. README repo URL filled in; accessibility and line count verified.
+- Files touched: `public/js/ui/{orb,dust}.js`, `public/css/{tokens,base,components}.css`, `public/js/screens/home.js`, `README.md`, `docs/{README,TASKS,MEMORY,CHANGELOG}.md`.
+- Decisions (and why):
+  - The orb canvas reads its palette from the `:root` tokens at creation (`getComputedStyle(document.documentElement)`), so `tokens.css` stays the only place with hex values and no canvas colour drifts from the design system.
+  - Ribbons are soft annulus fills (alpha 0 at both radial edges) instead of stroked arcs: no hard seams, and rotating/squashing them per frame reads as liquid rather than as concentric rings.
+  - State changes only touch flow speed, brightness and swell, so a state swap mid-call never rebuilds the sphere; the render loop stops itself when the canvas is detached (`canvas.isConnected`), which is what keeps screen rebuilds from leaking animation frames.
+  - The 14px logo orb keeps the old CSS conic swirl — too small for the canvas renderer to be worth it.
+  - Dust is sampled along the beam (from ~(1.02, −0.08) to (0.34, 0.8)) with a perpendicular scatter that tightens near the source, which puts the particles where the light actually is.
+  - The mic ring is a gradient `border-box`/`padding-box` pair on the button itself (6px transparent border), so no extra DOM is needed and the existing `syncMic` icon swap keeps working.
+- Bugs found / fixed: at ≤480 px the mobile rule switched `body` to `display: block` but left the desktop `place-items: center`, and because `justify-items` also aligns block-level children the phone frame collapsed to **0 px wide** (the app rendered as a 32px strip and the dust canvas was sized 0×0 → `getImageData` showed garbage). Fixed by resetting `place-items: normal` on `body` and `.backdrop`; the frame is now 390px wide with 0 horizontal scroll.
+- Verified: `npm test` 37/37 · `docker compose down && docker compose up --build -d` ok, container `Up` on 3000 · `/api/health` ok · 6,966 own lines (server 1,807 · public 4,494 · tests 665) · in-browser: orb canvas 350×350 backing (dpr 2.5) painting 77.8% of its box with dark core 22.7% / magenta 8.2% / no blown-white areas, dust 140 crisp dots (0.14% of the canvas), mic border 6px + two background layers + sparkles, chip inside the pill, every `<button>` has an accessible name, reply card `aria-live="polite"`, 0 horizontal scroll at 318px and 390px, console clean, and the running screen's 104px orb (260×260 backing) draws with the reply card live region intact.
+- Not verified: the visuals were not viewed as a screenshot (pixel probes only), no live microphone/TTS run, reduced-motion rendering, clean-clone test and the friend test remain open.
+- Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
 
 ### Log entry — 2026-11-27 22:10 IST (Phase 3 + 4 + 6)
 - Done: the whole voice path end-to-end. Server: `phrases.js` (12 spoken lines × hi/kn/en + 5 alert templates), `intent.js` (ordered rules, negation, script + Roman), `gemini.js` (optional, never throws), `dialogue.js` (start/turn/inbound state machine with the Noise & Confidence Guard), `routes/call.js` + mount. Browser: `voice/stt.js`, `voice/tts.js`, `voice/callFlow.js`, and the home screen rewired to them (wave/mic/X/chat/Esc/Space, word-by-word highlight), plus the history summary speak button.

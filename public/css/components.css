@@ -23,35 +23,26 @@
   width: var(--orb-size, 140px);
   height: var(--orb-size, 140px);
   border-radius: 50%;
+  /* Fallback wash behind the canvas; the canvas paints the liquid sphere. */
   background: radial-gradient(circle at 70% 80%, rgba(249, 168, 212, 0.85) 0%, transparent 45%),
     radial-gradient(circle at 30% 25%, var(--cyan-300) 0%, var(--blue-500) 18%, var(--indigo-900) 45%, var(--orb-night) 72%);
   box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 0 60px rgba(139, 92, 246, 0.45);
   animation: orb-breathe 6s ease-in-out infinite;
-  --orb-swirl: 20s;
 }
 
-.orb::before {
-  content: '';
+.orb__canvas {
   position: absolute;
   inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: conic-gradient(
-    from 200deg,
-    var(--fuchsia-500),
-    var(--violet-600),
-    var(--conic-blue),
-    var(--conic-cyan),
-    var(--fuchsia-500)
-  );
-  mix-blend-mode: screen;
-  opacity: 0.7;
-  filter: blur(8px);
-  animation: orb-swirl var(--orb-swirl) linear infinite;
+  pointer-events: none;
 }
 
 .orb-ring {
   position: absolute;
-  inset: -14px;
+  inset: -12px;
   border-radius: 50%;
   border: 1.5px solid var(--border-ring);
   box-shadow: 0 0 24px rgba(139, 92, 246, 0.35), inset 0 0 18px rgba(139, 92, 246, 0.25);
@@ -67,15 +58,26 @@
   animation: none;
 }
 
+/* The 14px logo keeps the CSS swirl: too small for the canvas renderer. */
 .orb--mini::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 200deg,
+    var(--fuchsia-500),
+    var(--violet-600),
+    var(--conic-blue),
+    var(--conic-cyan),
+    var(--fuchsia-500)
+  );
+  mix-blend-mode: screen;
+  opacity: 0.8;
   filter: blur(2px);
 }
 
-/* Orb states (§9) */
-
-.orb-wrap--listening {
-  --orb-swirl: 12s;
-}
+/* Orb states (§9) — the canvas changes flow/brightness, CSS adds ring cues. */
 
 .orb-wrap--listening .orb-ring::after {
   content: '';
@@ -86,16 +88,8 @@
   animation: orb-pulse 1.4s ease-out infinite;
 }
 
-.orb-wrap--thinking {
-  --orb-swirl: 4s;
-}
-
 .orb-wrap--thinking .orb {
   animation: orb-bright 2.4s ease-in-out infinite;
-}
-
-.orb-wrap--speaking {
-  --orb-swirl: 12s;
 }
 
 .orb-wrap--speaking .orb {
@@ -115,15 +109,6 @@
   }
   50% {
     transform: scale(1.04);
-  }
-}
-
-@keyframes orb-swirl {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
   }
 }
 
@@ -187,6 +172,22 @@
   pointer-events: none;
 }
 
+/* Scattered sparkle dots around the button (§4 mic, reference glow). */
+.mic-sparkles {
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 22% 17%, var(--prism-white) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 79% 12%, var(--prism-tint) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 94% 56%, var(--violet-300) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 7% 61%, var(--prism-white) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 63% 95%, var(--violet-300) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 31% 89%, var(--prism-tint) 0 1px, transparent 1.5px);
+  opacity: 0.75;
+  pointer-events: none;
+  animation: sparkle-twinkle 4.5s ease-in-out infinite;
+}
+
 .mic {
   position: relative;
   display: grid;
@@ -194,14 +195,32 @@
   width: 82px;
   height: 82px;
   padding: 0;
-  border: 0;
+  /* 6px transparent border holds the bright white-lavender outer ring (§4). */
+  border: 6px solid transparent;
   border-radius: 50%;
   color: var(--text-1);
-  background: radial-gradient(circle at 50% 30%, var(--violet-300) 0%, var(--violet-400) 45%, var(--violet-500) 100%);
-  box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.5), 0 0 40px rgba(139, 92, 246, 0.65),
-    0 0 90px rgba(139, 92, 246, 0.35);
+  background: radial-gradient(circle at 50% 28%, var(--mic-core) 0%, var(--violet-400) 48%, var(--violet-600) 100%)
+      padding-box,
+    linear-gradient(150deg, var(--prism-white) 0%, var(--prism-tint) 42%, var(--violet-300) 100%) border-box;
+  box-shadow: inset 0 0 0 1.5px var(--violet-300), inset 0 2px 12px rgba(255, 255, 255, 0.28),
+    0 0 22px rgba(196, 181, 253, 0.5), 0 0 48px rgba(157, 123, 255, 0.55), 0 0 96px rgba(124, 58, 237, 0.4);
   cursor: pointer;
   transition: transform 120ms ease, filter 120ms ease;
+}
+
+.mic svg {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
 }
 
 .mic:hover {
@@ -368,6 +387,16 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* The Demo chip sits inside the language pill (§7.1), so it is lighter/thinner. */
+.pill .chip-demo {
+  height: 18px;
+  margin-left: -3px;
+  padding: 0 7px;
+  border-color: var(--border-soft);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 9px;
 }
 
 /* --- Glass + list cards (§7.2, §7.3, §8) ------------------------------- */

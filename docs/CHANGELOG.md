@@ -20,6 +20,26 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 7 — Visual Fidelity & Verification] — 2026-11-28
+### Added
+- `public/js/ui/orb.js`: the hero orb is now a HiDPI `<canvas>` liquid soap bubble — deep `#060314` core, four additive iridescent ribbons (cyan, electric blue, magenta, violet, pink prismatics), rim specular streaks and glass rim; 5 states drive flow speed/brightness/swell and a static frame under `prefers-reduced-motion`.
+- `public/js/ui/dust.js`: star-dust is now 1–2px crisp white-lavender dots sampled along the diagonal top-right beam, with a perpendicular scatter that tightens near the source, a slow upward drift and a per-dot twinkle.
+- `public/css/tokens.css`: `--orb-core`, `--prism-white`, `--prism-tint`, `--ray-hot`, `--ray-core`, `--ray-soft`, `--mic-core`.
+- `public/css/base.css`: `.screen::before` diagonal violet ray (radial `88% -4%` + 214deg linear) with explicit stacking order for ray → dust → app.
+
+### Changed
+- `public/css/components.css`: `.orb__canvas` layer, orb ring pulled to 12px, mic rebuilt as three luminous layers (6px white-lavender gradient ring via `border-box`/`padding-box`, 1.5px lavender inner line, `--mic-core → --violet-600` core) with a strong violet glow and scattered sparkle dots; the Demo chip is restyled for use inside the language pill.
+- `public/js/screens/home.js`: the Demo chip moved inside the single top-centre language pill, and a `.mic-sparkles` layer was added around the mic.
+- `README.md` + `docs/README.md`: `git clone https://github.com/manishchandraraturi/dawaisaathi.git` replaces the placeholder URL.
+
+### Fixed
+- Mobile ≤480 px collapsed the phone frame to 0 width: the media query switched `body` to `display: block` but kept the desktop `place-items: center`, and `justify-items` also aligns block-level children. Resetting `place-items: normal` on `body`/`.backdrop` restores the full-width app and the dust canvas sizing.
+
+### Notes
+- tests: `npm test` 37/37 pass · docker boot: ok (`docker compose up --build -d`, container Up on :3000) · `/api/health` ok
+- a11y: every button has an accessible name, reply card `aria-live="polite"`, focus ring `--violet-300`, 0 horizontal scroll at 390 px and below
+- own lines: 6,966 across `server/` (1,807), `public/` (4,494), `tests/` (665)
+
 ## [Phase 3, 4 & 6] — 2026-11-27
 ### Added
 - `server/lib/phrases.js`: the 12 spoken lines in hi-IN / kn-IN / en-IN exactly as API.md lists them, the five English family alert templates, `renderPhrase(key, lang, vars)` and `renderAlert(type, vars)`; the emergency line always names 108.

@@ -91,11 +91,11 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 **Checks:** full test suite green; manual noisy-room test (play TV audio) shows repeat prompt.
 
 ## Phase 7 — Polish & Verify
-- [ ] Pixel pass vs reference image (DESIGN.md)
-- [ ] Reduced-motion, focus rings, aria labels
-- [ ] README complete (README.md)
+- [x] Pixel pass vs reference image (DESIGN.md) — canvas liquid orb, diagonal light ray + star-dust, 3-ring luminous mic, single Demo pill
+- [x] Reduced-motion, focus rings, aria labels — all icon buttons labelled, reply card `aria-live="polite"`, `--violet-300` focus ring, orb/dust freeze under reduced motion, 0 horizontal scroll at ≤480 px (fixed the `place-items` mobile collapse)
+- [x] README complete (README.md) — public repo URL in README + docs/README
 - [ ] Clean-clone test: fresh folder → `docker compose up --build` → main screen, no keys
-- [ ] ≥ 300 own lines confirmed (`git ls-files | xargs wc -l`)
+- [x] ≥ 300 own lines confirmed (`git ls-files | xargs wc -l`) — 6,966 lines in server/public/tests
 - [ ] Friend test: someone else clones and runs
 **Done when:** TESTING.md final checklist 100% ticked.
 

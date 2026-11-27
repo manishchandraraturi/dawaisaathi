@@ -210,10 +210,11 @@ export function mount(outlet) {
 
     const micWrap = el('div', 'mic-wrap');
     const halo = el('span', 'mic-halo');
+    const sparkles = el('span', 'mic-sparkles');
     const mic = el('button', 'mic');
     mic.type = 'button';
     mic.addEventListener('click', onMicTap);
-    micWrap.append(halo, mic);
+    micWrap.append(halo, sparkles, mic);
 
     const cancel = roundButton('x', 'Cancel', { large: true });
     cancel.addEventListener('click', () => callFlow.stop());
@@ -232,9 +233,14 @@ export function mount(outlet) {
     const caret = el('span', 'pill__caret');
     caret.append(icon('chevron-left', 16));
 
-    languagePill.append(el('span', 'type-pill-label', LANGUAGE_LABELS[state.lang] || 'English'), caret);
-    const demoChip = el('span', 'chip-demo', 'Demo');
-    languageHost.append(languagePill, demoChip);
+    // One pill, like "Aura 1.2 [BETA] ⌄" in the reference (§7.1):
+    // label + Demo chip + caret inside a single surface.
+    languagePill.append(
+      el('span', 'type-pill-label', LANGUAGE_LABELS[state.lang] || 'English'),
+      el('span', 'chip-demo', 'Demo'),
+      caret
+    );
+    languageHost.append(languagePill);
 
     const languageMenu = attachMenu(languageHost, [
       { label: 'हिन्दी', checked: state.lang === 'hi-IN', onSelect: () => selectLanguage('hi-IN') },

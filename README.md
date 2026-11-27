@@ -6,7 +6,7 @@ The product **phones the elder**, speaks in their language (Hindi / Kannada / En
 
 ## Quick start (no keys needed)
 ```bash
-git clone <your-public-repo-url> dawaisaathi
+git clone https://github.com/manishchandraraturi/dawaisaathi.git dawaisaathi
 cd dawaisaathi
 docker compose up --build
 ```
