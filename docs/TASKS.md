@@ -50,43 +50,43 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 **Checks:** `node --test` passes; deleting `data/db.json` and restarting reseeds.
 
 ## Phase 3 — Voice Engine
-- [ ] `voice/stt.js` (feature-detect, `lang`, `interimResults`, confidence, 6 s silence timer, error events)
-- [ ] `voice/tts.js` (voice pick by lang, fallback voice, `onboundary` events, cancel)
-- [ ] Language switch wired to state + `html lang`
-- [ ] Mic permission-denied and unsupported-browser handling (enables F11)
-- [ ] Orb state wired to `callState`
+- [x] `voice/stt.js` (feature-detect, `lang`, `interimResults`, confidence, 6 s silence timer, error events)
+- [x] `voice/tts.js` (voice pick by lang, fallback voice, `onboundary` events, cancel)
+- [x] Language switch wired to state + `html lang`
+- [x] Mic permission-denied and unsupported-browser handling (enables F11)
+- [x] Orb state wired to `callState`
 **Done when:** on Voice Home, tapping mic shows live transcript; a test sentence is spoken aloud in hi-IN and en-IN; Kannada falls back with notice if no voice.
 **Checks:** test in Chrome desktop + Android Chrome; denied-permission toast shown.
 
 ## Phase 4 — Core Reminder Call Flow (F1, F2)
-- [ ] `lib/phrases.js` (hi/kn/en lines from API.md)
-- [ ] `lib/intent.js` rule-based classifier (keywords hi/kn/en, script + Roman, negations)
-- [ ] `lib/dialogue.js` turn state machine (attempts, retry, taken, missed)
-- [ ] Routes `POST /api/call/start`, `/api/call/turn`, `/api/call/inbound`
-- [ ] `voice/callFlow.js` loop: start → speak → listen → turn → render → repeat/end
-- [ ] Word-by-word highlight in reply card
-- [ ] Wave button starts Voice Reminder Call (Simulated)
-- [ ] `tests/intent.test.js`, `tests/dialogue.test.js`
+- [x] `lib/phrases.js` (hi/kn/en lines from API.md)
+- [x] `lib/intent.js` rule-based classifier (keywords hi/kn/en, script + Roman, negations)
+- [x] `lib/dialogue.js` turn state machine (attempts, retry, taken, missed)
+- [x] Routes `POST /api/call/start`, `/api/call/turn`, `/api/call/inbound`
+- [x] `voice/callFlow.js` loop: start → speak → listen → turn → render → repeat/end
+- [x] Word-by-word highlight in reply card
+- [x] Wave button starts Voice Reminder Call (Simulated)
+- [x] `tests/intent.test.js`, `tests/dialogue.test.js`
 **Done when:** full flow works by voice: reminder → "haan le li" → dose `taken` → "Bahut accha". "Nahi" → retry in 15 s (demo) → after 3 → `missed` + alert.
 **Checks:** ≥ 90% of phrases in TESTING.md table classified right; flow completes in < 60 s.
 
 ## Phase 5 — Family Side (F5, F6, F7, F8)
 - [x] Dose History live data, grouping Today/Yesterday, search, status filter
 - [x] Alerts block + acknowledge
-- [ ] Weekly Summary card + speak button (`GET /api/doses/summary`) — card + button built; speech lands with Phase 3 TTS
+- [x] Weekly Summary card + speak button (`GET /api/doses/summary`) — speaks through `voice/tts.js`
 - [x] Family Setup form → `PUT /api/profile`; add/remove medicine
 - [ ] (Should-have) Voice Setup F13 simple regex parse
 **Done when:** a completed call appears in Dose History within 1 s; setup edits change the next reminder.
 **Checks:** edits persist after container restart (volume).
 
 ## Phase 6 — Robustness (F3, F4, F9, F10, F11)
-- [ ] Noise & Confidence Guard thresholds (RULES.md §9)
-- [ ] Silence handling (reprompt once)
-- [ ] Hinglish/mixed-language tests; script + Roman keywords
-- [ ] Emergency phrases always escalate (F9); stock request alert (F10)
-- [ ] Text Fallback input (F11) calls the same `/api/call/turn`
-- [ ] "Wrong person answers" and "stop calling" intents
-- [ ] (Should-have) `lib/gemini.js` optional fallback + "key not set" chip (F14)
+- [x] Noise & Confidence Guard thresholds (RULES.md §9)
+- [x] Silence handling (reprompt once)
+- [x] Hinglish/mixed-language tests; script + Roman keywords
+- [x] Emergency phrases always escalate (F9); stock request alert (F10)
+- [x] Text Fallback input (F11) calls the same `/api/call/turn`
+- [x] "Wrong person answers" and "stop calling" intents
+- [ ] (Should-have) `lib/gemini.js` optional fallback + "key not set" chip (F14) — fallback shipped and unit-tested (S16); the setup chip is still open
 **Done when:** every scenario in TESTING.md §3 behaves as specified.
 **Checks:** full test suite green; manual noisy-room test (play TV audio) shows repeat prompt.
 

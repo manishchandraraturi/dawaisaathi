@@ -7,6 +7,7 @@
 import { icon } from '../ui/icons.js';
 import { api } from '../api.js';
 import { getState, setState, showToast } from '../state.js';
+import { speak, cancel as cancelSpeech, isSpeaking } from '../voice/tts.js';
 
 const IST = 'Asia/Kolkata';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +15,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const STATUS_FILTERS = [null, 'taken', 'pending', 'missed', 'unconfirmed'];
 const STATUS_LABEL = { taken: 'Taken', pending: 'Pending', missed: 'Missed', unconfirmed: 'Unconfirmed' };
 const LANGUAGE_NAME = { 'hi-IN': 'Hindi', 'kn-IN': 'Kannada', 'en-IN': 'English' };
-const SUMMARY_TOAST = 'The spoken summary arrives with the call engine.';
 const SEARCH_DEBOUNCE_MS = 250;
 
 const dayFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -105,7 +105,7 @@ export function mount(outlet) {
   title.append(el('span', 'type-pill-label', 'Dose History'));
 
   const summaryButton = roundButton('audio-lines', 'Speak weekly summary');
-  summaryButton.addEventListener('click', () => showToast(SUMMARY_TOAST));
+  summaryButton.addEventListener('click', speakSummary);
 
   top.append(backButton, title, summaryButton);
 
@@ -245,6 +245,23 @@ export function mount(outlet) {
     }
   }
 
+  /** Speak (or stop speaking) the weekly summary in the current language. */
+  function speakSummary() {
+    if (isSpeaking()) {
+      cancelSpeech();
+      return;
+    }
+
+    const language = getState().lang;
+    const text = (summary && summary.text && (summary.text[language] || summary.text['en-IN'])) || '';
+    if (!text) {
+      showToast('There is no summary to read yet.', 'error');
+      return;
+    }
+
+    speak(text, { lang: language });
+  }
+
   function renderSummary() {
     summarySection.replaceChildren();
     if (!summary) return;
@@ -257,7 +274,7 @@ export function mount(outlet) {
     left.append(el('p', 'summary-card__count', `${summary.taken} of ${summary.total}`));
 
     const speakButton = roundButton('audio-lines', 'Speak weekly summary');
-    speakButton.addEventListener('click', () => showToast(SUMMARY_TOAST));
+    speakButton.addEventListener('click', speakSummary);
 
     head.append(left, speakButton);
 
@@ -334,5 +351,6 @@ export function mount(outlet) {
   return () => {
     disposed = true;
     if (searchTimer !== null) window.clearTimeout(searchTimer);
+    cancelSpeech();
   };
 }

@@ -20,6 +20,29 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 3, 4 & 6] — 2026-11-27
+### Added
+- `server/lib/phrases.js`: the 12 spoken lines in hi-IN / kn-IN / en-IN exactly as API.md lists them, the five English family alert templates, `renderPhrase(key, lang, vars)` and `renderAlert(type, vars)`; the emergency line always names 108.
+- `server/lib/intent.js`: ordered rule classifier (UNWELL → STOP_CALLS → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET → DOSE_TAKEN → UNKNOWN) over Devanagari, Kannada and Roman keywords, with a negation rule (nahi / नहीं / illa / ಇಲ್ಲ / no / not / didn't) and confidence 0.9 exact, 0.7 keyword-in-sentence, 0.3 nothing.
+- `server/lib/gemini.js`: optional F14 fallback, only when `GEMINI_API_KEY` is set and rule confidence < 0.6; strict enum prompt, 4 s abort, validates the answer, returns `null` on any failure and never throws.
+- `server/lib/dialogue.js`: `handleStart`, `handleTurn`, `handleInbound` — the turn state machine plus the Noise & Confidence Guard (`STT_MIN` 0.6, `CONFIRM_BELOW` 0.8, `MAX_ATTEMPTS` 3, demo retry 15 s, real retry 900 s), confirmation step, silence reprompt, missed/unconfirmed alerts, emergency escalation (always), stock, stop, describe and unknown paths.
+- `server/routes/call.js`: `POST /api/call/start`, `/turn`, `/inbound` with the documented 400/404 shapes; mounted at `/api/call`.
+- `public/js/voice/stt.js`: feature-detected recognition, `lang` from state, interim results, 6 s silence timer → `silence`, double-start guard, and `unsupported` / `not-allowed` / `network` error codes for the fallback UI.
+- `public/js/voice/tts.js`: voice chosen by language with hi-IN → en-IN fallback plus a one-time notice, `onboundary` word progress, `speak()` / `cancel()`.
+- `public/js/voice/callFlow.js`: the full loop (start → greet → listen → turn → speak → repeat/end), auto-retry on `RETRY_SCHEDULED`, Voice Check-in, text fallback, and instant cancel on X / Esc / leaving the screen.
+- `tests/intent.test.js` (all 23 TESTING.md §2 phrases + negation, emergency precedence, Hinglish) and `tests/dialogue.test.js` (S1–S17 plus the HTTP shapes).
+
+### Changed
+- `public/js/screens/home.js`: wave button starts the reminder call, mic starts/toggles listening or the check-in, X and Esc stop everything, Space toggles the mic, the chat button opens the text fallback which submits through `/api/call/turn`, and reply words highlight as they are spoken. The shell is now rebuilt only on structural changes so animations and input focus survive.
+- `public/js/screens/history.js`: the weekly-summary speak buttons speak the summary in the current language (tap again to stop) and cancel on leaving the screen.
+- `public/js/{api,state}.js`: `callStart` / `callTurn` / `callInbound` helpers and `spokenWordIndex`.
+- `server/lib/store.js`: atomic temp file is per-process (`db.json.<pid>.tmp`) so parallel test files cannot collide.
+
+### Notes
+- tests: 37/37 pass (11 API, 5 intent covering 23/23 phrases, 21 dialogue covering S1–S17) · docker boot: ok
+- `curl /api/call/start` and `/api/call/turn` return the documented JSON (`ASKED` → `TAKEN`).
+- F13 (voice setup) and the F14 "key not set" chip are still open.
+
 ## [Phase 1 — Design System & Screens] — 2026-11-27
 ### Added
 - `public/css/tokens.css`: every DESIGN.md §3 token verbatim (palette, gradients, radii, shadows) plus the un-tokenised values the spec uses (`--backdrop-1..4`, `--backdrop-sheen`, `--shadow-phone`, `--conic-blue`, `--conic-cyan`, `--btn-text`, type/spacing scale).

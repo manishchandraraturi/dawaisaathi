@@ -14,6 +14,8 @@ const initialState = {
   attempt: 0,
   transcript: '',
   replyText: '',
+  // Index of the last word spoken by TTS; null means "all of it is spoken".
+  spokenWordIndex: null,
   alerts: [],
   doses: [],
   textFallbackOpen: false,

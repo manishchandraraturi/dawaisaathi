@@ -15,10 +15,10 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 3 — Voice Engine (next); Phase 1 UI is complete and wired to the API
-- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 5 UI (History + Setup)
+- **Current phase:** Phase 7 — Polish & Verify (next)
+- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness
 - **In progress:** none
-- **Remaining:** Phases 3, 4, 6, 7, 8; Phase 5 voice setup (F13) and the summary speak button wait on TTS
+- **Remaining:** Phases 7, 8; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
 
 ## Phase tracker
 | Phase | Status |
@@ -26,10 +26,10 @@
 | 0 Foundation | ✅ done |
 | 1 Design System & Screens | ✅ done |
 | 2 Data & API | ✅ done |
-| 3 Voice Engine | ☐ |
-| 4 Core Reminder Call Flow | ☐ |
-| 5 Family Side | 🟡 UI done, voice setup + summary speech pending |
-| 6 Robustness | ☐ |
+| 3 Voice Engine | ✅ done |
+| 4 Core Reminder Call Flow | ✅ done (F1, F2) |
+| 5 Family Side | 🟡 F5–F8 + summary speech done; F13 voice setup pending |
+| 6 Robustness | ✅ done (F3, F4, F9, F10, F11; F14 fallback without the chip) |
 | 7 Polish & Verify | ☐ |
 | 8 Submission Package | ☐ |
 
@@ -43,6 +43,22 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-27 22:10 IST (Phase 3 + 4 + 6)
+- Done: the whole voice path end-to-end. Server: `phrases.js` (12 spoken lines × hi/kn/en + 5 alert templates), `intent.js` (ordered rules, negation, script + Roman), `gemini.js` (optional, never throws), `dialogue.js` (start/turn/inbound state machine with the Noise & Confidence Guard), `routes/call.js` + mount. Browser: `voice/stt.js`, `voice/tts.js`, `voice/callFlow.js`, and the home screen rewired to them (wave/mic/X/chat/Esc/Space, word-by-word highlight), plus the history summary speak button.
+- Files touched: `server/lib/{phrases,intent,gemini,dialogue}.js`, `server/routes/call.js`, `server/index.js`, `server/lib/store.js`, `tests/{intent,dialogue}.test.js`, `public/js/voice/{stt,tts,callFlow}.js`, `public/js/{api,state}.js`, `public/js/screens/{home,history}.js`, `docs/TASKS.md`, `docs/MEMORY.md`, `docs/CHANGELOG.md`.
+- Decisions (and why):
+  - The guard keys on **STT** confidence, not intent confidence: `sttConfidence < 0.6` reprompts once then marks the dose `unconfirmed`; `0.6 ≤ x < 0.8` on DOSE_TAKEN asks "sahi?" and only the following yes/no (accepted at ≥ `STT_MIN`) writes `taken`. Nothing below `STT_MIN` can ever log a dose.
+  - Silence is a boolean flag from the browser's 6 s timer, so the server can apply the same reprompt path as noise; the browser never sends an empty text turn with a fake confidence.
+  - `phrases.js` owns every spoken string (server-side, so API.md samples match the tests); the browser only renders what the API returns.
+  - `store.js` temp file is now `data/db.json.<pid>.tmp`: `node --test` runs each test file in its own process, and parallel saves shared one temp name.
+  - Home keeps a structural shell (rebuilt only on lang / idle↔call / fallback open) and updates transcript, reply words, orb and mic in place — a full rebuild on every state change restarted the orb animation and dropped the caret from the text field.
+  - The text fallback runs through `/api/call/turn` (starting a call if none is open, so a typed "haan le li" still logs the dose); the mic-while-idle path uses `/api/call/inbound` (Voice Check-in F2).
+  - Kannada without an installed voice falls back to hi-IN → en-IN and shows one notice toast instead of speaking silently; `onboundary` drives the word highlight, and `spokenWordIndex: null` means "everything spoken" (no TTS, or finished).
+- Bugs found / fixed: S14 initially expected CONFIRMING for "haan tablet le li" at STT 0.95 — the guard is about STT confidence, so the test now asserts TAKEN at 0.95 and CONFIRMING at 0.7.
+- Verified: `npm test` 37/37 (api 11, intent 5 covering all 23 phrases, dialogue 21 covering S1–S17) · `docker compose up --build -d` ok · `/api/health` ok · `/api/call/start` + `/api/call/turn` JSON checked by curl · browser: all modules 200 and console clean on `#/`.
+- Not verified: live microphone/TTS in Chrome on this machine (no mic in the container session), Android Chrome, and the noisy-room manual test.
+- Next: Phase 7 — polish, clean-clone verification, then the pitch deck and 2:45 demo script.
 
 ### Log entry — 2026-11-27 23:05 IST (Phase 1 + Phase 5 UI)
 - Done: the whole DESIGN.md system (tokens, base, components, screens), the 140px orb with all 5 states, the 140-dot star-dust canvas, 12 inline SVG icons, the hash router, and all three screens wired to the live API (home idle + running, history, setup).

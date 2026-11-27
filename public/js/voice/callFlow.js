@@ -1,0 +1,374 @@
+/*
+ * callFlow.js — the full voice loop (ARCHITECTURE.md §4):
+ *   start → speak greeting → listen → turn → render + speak → repeat/end
+ * plus the Voice Check-in (F2), the text fallback (F11) and the auto-retry the
+ * server asks for with RETRY_SCHEDULED.
+ *
+ * Everything here is cancellable: X / Esc / navigating away stops speech,
+ * recognition and any pending timers immediately.
+ */
+
+import { api } from '../api.js';
+import { getState, setState, showToast } from '../state.js';
+import { isSttSupported, listenOnce } from './stt.js';
+import { speak, cancel as cancelSpeech, isTtsSupported } from './tts.js';
+
+export const MAX_TURNS = 8;
+
+const LINGER_MS = 2500;
+const ERROR_RESET_MS = 2000;
+
+const session = { doseId: null, busy: false };
+
+let recognizer = null;
+let retryTimer = null;
+let lingerTimer = null;
+let turnCount = 0;
+
+const MIC_MESSAGES = {
+  unsupported: 'This browser cannot listen. Type your reply instead.',
+  'not-allowed': 'Microphone access is blocked. Type your reply instead.',
+  'service-not-allowed': 'Microphone access is blocked. Type your reply instead.',
+  'no-speech': 'I did not hear anything. Type your reply instead.',
+  network: 'Speech recognition needs a connection. Type your reply instead.'
+};
+
+function clearRetry() {
+  if (retryTimer !== null) {
+    window.clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+}
+
+function clearLinger() {
+  if (lingerTimer !== null) {
+    window.clearTimeout(lingerTimer);
+    lingerTimer = null;
+  }
+}
+
+function stopRecognizer() {
+  const current = recognizer;
+  recognizer = null;
+  if (current) current.cancel();
+}
+
+/** Show one reply with word-by-word highlighting, then run `onDone`. */
+function say(reply, onDone) {
+  const text = (reply && reply.text) || '';
+  const lang = (reply && reply.lang) || getState().lang;
+
+  setState({ replyText: text, spokenWordIndex: -1 });
+
+  if (!text) {
+    setState({ spokenWordIndex: null });
+    onDone();
+    return;
+  }
+
+  setState({ callState: 'speaking' });
+
+  if (!isTtsSupported()) {
+    setState({ spokenWordIndex: null });
+    onDone();
+    return;
+  }
+
+  speak(text, {
+    lang,
+    onWord: (index) => setState({ spokenWordIndex: index }),
+    onEnd: () => {
+      setState({ spokenWordIndex: null });
+      onDone();
+    }
+  });
+}
+
+function openFallback(reason) {
+  const message = MIC_MESSAGES[reason] || MIC_MESSAGES.unsupported;
+  showToast(message, 'error');
+  session.busy = Boolean(session.doseId);
+  setState({
+    textFallbackOpen: true,
+    callState: session.doseId ? 'thinking' : 'idle'
+  });
+}
+
+function handleListenError(code) {
+  console.error('[callFlow] speech recognition error', code);
+  clearLinger();
+  openFallback(code);
+}
+
+function failCall(message) {
+  showToast(message, 'error');
+  cancelSpeech();
+  stopRecognizer();
+  clearLinger();
+  session.busy = false;
+  session.doseId = null;
+  setState({ callState: 'error', textFallbackOpen: true });
+
+  window.setTimeout(() => {
+    if (getState().callState === 'error') setState({ callState: 'idle' });
+  }, ERROR_RESET_MS);
+}
+
+function resetToIdle() {
+  clearLinger();
+  stopRecognizer();
+  session.doseId = null;
+  session.busy = false;
+  turnCount = 0;
+  setState({
+    callState: 'idle',
+    transcript: '',
+    replyText: '',
+    spokenWordIndex: null,
+    currentDoseId: null,
+    attempt: 0,
+    textFallbackOpen: false
+  });
+}
+
+function scheduleRetry(seconds) {
+  clearRetry();
+  const value = Number(seconds);
+  const wait = Number.isFinite(value) && value > 0 ? value : 15;
+
+  retryTimer = window.setTimeout(() => {
+    retryTimer = null;
+    startReminderCall();
+  }, wait * 1000);
+
+  showToast(`Okay — I will call again in ${wait} seconds.`);
+}
+
+function finishCall(result) {
+  clearLinger();
+  if (result && result.state === 'RETRY_SCHEDULED' && result.retryInSec) {
+    scheduleRetry(result.retryInSec);
+  }
+  lingerTimer = window.setTimeout(() => {
+    lingerTimer = null;
+    resetToIdle();
+  }, LINGER_MS);
+}
+
+function applyTurn(result) {
+  setState({ attempt: result.attempt });
+  say(result.reply, () => {
+    if (result.end || turnCount >= MAX_TURNS) finishCall(result);
+    else beginListening('turn');
+  });
+}
+
+async function sendTurn(text, sttConfidence, silence) {
+  const doseId = session.doseId;
+  if (!doseId) return;
+
+  setState({ callState: 'thinking', transcript: text || getState().transcript });
+  turnCount += 1;
+
+  try {
+    const result = await api.callTurn({
+      doseId,
+      text,
+      sttConfidence,
+      lang: getState().lang,
+      silence
+    });
+    applyTurn(result);
+  } catch (err) {
+    console.error('[callFlow] turn failed', err);
+    failCall('The reminder service could not be reached.');
+  }
+}
+
+async function sendInbound(text, sttConfidence) {
+  setState({ callState: 'thinking', transcript: text });
+
+  try {
+    const result = await api.callInbound({ text, sttConfidence, lang: getState().lang });
+    say(result.reply, () => finishCall(result));
+  } catch (err) {
+    console.error('[callFlow] check-in failed', err);
+    failCall('The reminder service could not be reached.');
+  }
+}
+
+/**
+ * @param {'turn'|'inbound'} target
+ */
+function beginListening(target) {
+  if (target === 'turn' && !session.doseId) return;
+
+  if (!isSttSupported()) {
+    openFallback('unsupported');
+    return;
+  }
+
+  stopRecognizer();
+  setState({ callState: 'listening', transcript: '' });
+
+  recognizer = listenOnce({
+    lang: getState().lang,
+    onStart: () => setState({ callState: 'listening' }),
+    onInterim: (text) => setState({ transcript: text }),
+    onFinal: (result) => {
+      recognizer = null;
+      if (target === 'inbound') sendInbound(result.text, result.confidence);
+      else sendTurn(result.text, result.confidence, false);
+    },
+    onSilence: () => {
+      recognizer = null;
+      if (target === 'inbound') {
+        showToast('I did not hear anything. Tap the mic or type a reply.');
+        stop();
+      } else {
+        sendTurn('', 1, true);
+      }
+    },
+    onError: (code) => {
+      recognizer = null;
+      handleListenError(code);
+    }
+  });
+}
+
+/** F1 — wave button: the reminder call. */
+export async function startReminderCall() {
+  if (session.busy) return;
+
+  clearRetry();
+  clearLinger();
+  stopRecognizer();
+  cancelSpeech();
+  turnCount = 0;
+
+  if (!isSttSupported()) {
+    openFallback('unsupported');
+    return;
+  }
+
+  session.busy = true;
+  setState({
+    callState: 'thinking',
+    transcript: '',
+    replyText: '',
+    spokenWordIndex: null,
+    currentDoseId: null,
+    attempt: 0
+  });
+
+  try {
+    const started = await api.callStart({ medicineId: null, lang: getState().lang });
+    session.doseId = started.doseId;
+    setState({ currentDoseId: started.doseId, attempt: started.attempt });
+    say(started.greeting, () => beginListening('turn'));
+  } catch (err) {
+    console.error('[callFlow] start failed', err);
+    failCall('Could not start the reminder call.');
+  }
+}
+
+/** F2 — mic button while idle: Voice Check-in. */
+export async function startCheckIn() {
+  if (session.busy) return;
+
+  clearRetry();
+  clearLinger();
+  cancelSpeech();
+
+  if (!isSttSupported()) {
+    openFallback('unsupported');
+    return;
+  }
+
+  session.busy = true;
+  session.doseId = null;
+  setState({ callState: 'listening', transcript: '', replyText: '', spokenWordIndex: null });
+
+  beginListening('inbound');
+}
+
+/** F11 — typed reply: same /api/call/turn path as speech. */
+export async function sendText(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) {
+    showToast('Type a reply first.', 'error');
+    return;
+  }
+
+  if (session.doseId) {
+    await sendTurn(text, 1, false);
+    return;
+  }
+  if (session.busy) return;
+
+  session.busy = true;
+  turnCount = 0;
+  setState({ callState: 'thinking', transcript: text, replyText: '', spokenWordIndex: null });
+
+  try {
+    const started = await api.callStart({ medicineId: null, lang: getState().lang });
+    session.doseId = started.doseId;
+    setState({ currentDoseId: started.doseId, attempt: started.attempt });
+    await sendTurn(text, 1, false);
+  } catch (err) {
+    console.error('[callFlow] text fallback failed', err);
+    failCall('The reminder service could not be reached.');
+  }
+}
+
+/** Mic tapped again while listening: finish with what was heard. */
+export function stopListening() {
+  const current = recognizer;
+  recognizer = null;
+  if (current) current.stop();
+}
+
+/** Space / mic while a call is running but not listening. */
+export function toggleMic() {
+  const state = getState();
+
+  if (recognizer) {
+    stopListening();
+    return;
+  }
+  if (session.doseId) {
+    cancelSpeech();
+    beginListening('turn');
+    return;
+  }
+  startCheckIn();
+}
+
+/** X / Esc / navigation: everything stops now. */
+export function stop() {
+  cancelSpeech();
+  stopRecognizer();
+  clearRetry();
+  clearLinger();
+  session.doseId = null;
+  session.busy = false;
+  turnCount = 0;
+
+  setState({
+    callState: 'idle',
+    transcript: '',
+    replyText: '',
+    spokenWordIndex: null,
+    currentDoseId: null,
+    attempt: 0,
+    textFallbackOpen: false
+  });
+}
+
+export function isBusy() {
+  return session.busy;
+}
+
+export function isListening() {
+  return Boolean(recognizer);
+}

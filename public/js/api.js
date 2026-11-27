@@ -48,6 +48,12 @@ export const api = {
 
   getSummary: () => request('/api/doses/summary'),
 
+  callStart: (payload = {}) => request('/api/call/start', { method: 'POST', body: JSON.stringify(payload) }),
+
+  callTurn: (payload) => request('/api/call/turn', { method: 'POST', body: JSON.stringify(payload) }),
+
+  callInbound: (payload) => request('/api/call/inbound', { method: 'POST', body: JSON.stringify(payload) }),
+
   getAlerts: () => request('/api/alerts'),
 
   ackAlert: (id) => request(`/api/alerts/${encodeURIComponent(id)}/ack`, { method: 'POST' }),

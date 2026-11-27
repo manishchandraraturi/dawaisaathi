@@ -15,6 +15,7 @@ const profileRoutes = require('./routes/profile');
 const doseRoutes = require('./routes/doses');
 const alertRoutes = require('./routes/alerts');
 const demoRoutes = require('./routes/demo');
+const callRoutes = require('./routes/call');
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/doses', doseRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/demo', demoRoutes);
+app.use('/api/call', callRoutes);
 
 // Unknown API paths get JSON, never the HTML shell.
 app.use('/api', (req, res) => {

@@ -1,13 +1,18 @@
 /*
  * home.js — Voice Home (#/): idle state (DESIGN.md §7.1) and the running
- * conversation state (§7.2). Voice capture and /api/call/* arrive in the next
- * phase, so the mic and wave buttons explain themselves instead of failing.
+ * conversation state (§7.2).
+ *
+ * The screen shell is rebuilt only when its structure changes (language, idle
+ * vs. call, fallback open/closed); transcript, reply words, orb and mic are
+ * updated in place so the orb animation and the typed text never reset mid-turn.
  */
 
 import { icon } from '../ui/icons.js';
 import { createOrb } from '../ui/orb.js';
 import { api } from '../api.js';
 import { getState, setState, showToast, subscribe } from '../state.js';
+import * as callFlow from '../voice/callFlow.js';
+import { isSttSupported } from '../voice/stt.js';
 
 const LANGUAGE_LABELS = { 'hi-IN': 'हिन्दी', 'kn-IN': 'ಕನ್ನಡ', 'en-IN': 'English' };
 
@@ -35,10 +40,6 @@ const COPY = {
     speaking: 'DawaiSaathi is Speaking'
   }
 };
-
-const TEXT_FALLBACK_REPLY = 'Text fallback is working. Spoken replies arrive with the call engine.';
-const VOICE_TOAST = 'Voice capture arrives in the next step. Use the chat button to type a reply.';
-const CALL_TOAST = 'Voice reminder calls arrive in the next step.';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -102,9 +103,10 @@ function attachMenu(anchor, items) {
 }
 
 export function mount(outlet) {
-  let fallbackOpen = getState().textFallbackOpen;
+  let shellKey = null;
+  let refs = null;
+  let wordSpans = [];
   let fallbackValue = '';
-  let renderKey = null;
 
   async function selectLanguage(code) {
     const previous = getState().lang;
@@ -133,6 +135,7 @@ export function mount(outlet) {
         lang: data.profile.elder.language,
         transcript: '',
         replyText: '',
+        spokenWordIndex: null,
         callState: 'idle',
         currentDoseId: null,
         attempt: 0
@@ -144,38 +147,37 @@ export function mount(outlet) {
     }
   }
 
-  function endConversation() {
-    fallbackOpen = false;
-    fallbackValue = '';
-    setState({
-      callState: 'idle',
-      transcript: '',
-      replyText: '',
-      currentDoseId: null,
-      attempt: 0,
-      textFallbackOpen: false
-    });
+  function toggleFallback() {
+    const open = !getState().textFallbackOpen;
+    setState({ textFallbackOpen: open });
   }
 
   function submitFallback(value) {
-    const text = value.trim();
+    const text = String(value || '').trim();
     if (!text) {
       showToast('Type a reply first.', 'error');
       return;
     }
-    fallbackOpen = false;
     fallbackValue = '';
-    setState({
-      transcript: text,
-      replyText: TEXT_FALLBACK_REPLY,
-      callState: 'thinking',
-      textFallbackOpen: false
+    setState({ textFallbackOpen: false });
+    callFlow.sendText(text).catch((err) => {
+      console.error('[home] text reply failed', err);
     });
   }
 
-  function buildTextFallback() {
+  function onMicTap() {
+    const state = getState();
+    if (state.callState === 'idle') {
+      callFlow.startCheckIn().catch((err) => console.error('[home] check-in failed', err));
+      return;
+    }
+    if (state.callState === 'listening') callFlow.stopListening();
+    else callFlow.toggleMic();
+  }
+
+  function buildTextFallback(open) {
     const form = el('form', 'text-fallback');
-    form.hidden = !fallbackOpen;
+    form.hidden = !open;
 
     const input = el('input', 'field__input');
     input.type = 'text';
@@ -193,52 +195,34 @@ export function mount(outlet) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       submitFallback(input.value);
+      input.value = '';
     });
 
-    return form;
+    return { form, input };
   }
 
-  function buildControls(state, { usePause }) {
+  function buildControls(state) {
     const controls = el('div', 'controls-row');
 
     const chatButton = roundButton('message-circle', 'Open text fallback', { large: true });
-    chatButton.setAttribute('aria-pressed', String(fallbackOpen));
-    chatButton.addEventListener('click', () => {
-      fallbackOpen = !fallbackOpen;
-      setState({ textFallbackOpen: fallbackOpen });
-    });
+    chatButton.setAttribute('aria-pressed', String(state.textFallbackOpen));
+    chatButton.addEventListener('click', toggleFallback);
 
     const micWrap = el('div', 'mic-wrap');
-    if (state.callState === 'listening') micWrap.classList.add('mic-wrap--listening');
-    if (state.callState === 'speaking') micWrap.classList.add('mic-wrap--speaking');
-
     const halo = el('span', 'mic-halo');
-
     const mic = el('button', 'mic');
     mic.type = 'button';
-    mic.setAttribute('aria-label', 'Start listening');
-    mic.append(icon(usePause ? 'pause' : 'mic', 30));
-    mic.addEventListener('click', () => showToast(VOICE_TOAST));
+    mic.addEventListener('click', onMicTap);
     micWrap.append(halo, mic);
 
     const cancel = roundButton('x', 'Cancel', { large: true });
-    cancel.addEventListener('click', endConversation);
+    cancel.addEventListener('click', () => callFlow.stop());
 
     controls.append(chatButton, micWrap, cancel);
-    return controls;
+    return { controls, chatButton, micWrap, mic };
   }
 
-  function buildIdle(state) {
-    const copy = COPY[state.lang] || COPY['en-IN'];
-    const root = el('div', 'home');
-    const top = el('div', 'topbar');
-
-    const historyButton = roundButton('history', 'Open dose history');
-    historyButton.addEventListener('click', () => {
-      window.location.hash = '#/history';
-    });
-
-    // Language dropdown + Demo chip (§7.1)
+  function buildTopbarLanguage(state) {
     const languageHost = el('div', 'topbar__center home__lang');
     const languagePill = el('button', 'pill');
     languagePill.type = 'button';
@@ -262,13 +246,30 @@ export function mount(outlet) {
       languagePill.setAttribute('aria-expanded', String(languageMenu.toggle()));
     });
 
+    return languageHost;
+  }
+
+  function buildIdle(state) {
+    const copy = COPY[state.lang] || COPY['en-IN'];
+    const root = el('div', 'home');
+    const top = el('div', 'topbar');
+
+    const historyButton = roundButton('history', 'Open dose history');
+    historyButton.addEventListener('click', () => {
+      window.location.hash = '#/history';
+    });
+
+    const languageHost = buildTopbarLanguage(state);
+
     // Split pill: start reminder call + family setup (§7.1)
     const splitPill = el('div', 'pill pill--split');
     const callButton = el('button', 'pill__action');
     callButton.type = 'button';
     callButton.setAttribute('aria-label', 'Start reminder call');
     callButton.append(icon('audio-lines', 18));
-    callButton.addEventListener('click', () => showToast(CALL_TOAST));
+    callButton.addEventListener('click', () => {
+      callFlow.startReminderCall().catch((err) => console.error('[home] call failed', err));
+    });
 
     const editButton = el('button', 'round-btn round-btn--bare');
     editButton.type = 'button';
@@ -285,28 +286,21 @@ export function mount(outlet) {
     const orb = createOrb({ size: 140 });
     body.append(orb.el, el('h1', 'type-hero home__title', copy.title), el('p', 'home__prompt', copy.prompt));
 
-    root.append(top, body, buildTextFallback(), buildControls(state, { usePause: false }));
-    return root;
-  }
+    const fallback = buildTextFallback(state.textFallbackOpen);
+    const controls = buildControls(state);
 
-  function buildReplyCard(state) {
-    const card = el('div', 'glass-card reply-card');
-    card.setAttribute('aria-live', 'polite');
-    if (state.callState === 'speaking') card.classList.add('reply-card--speaking');
+    root.append(top, body, fallback.form, controls.controls);
 
-    const head = el('div', 'reply-card__head');
-    head.append(el('span', 'orb orb--mini'), el('span', 'reply-card__name', 'DawaiSaathi'));
-
-    const text = el('p', 'reply-card__text');
-    const words = String(state.replyText || '').split(/\s+/).filter(Boolean);
-    words.forEach((word) => {
-      // Spoken words use --text-1, upcoming ones --text-3 (§5). Until TTS lands
-      // every word is already on screen, so all start spoken.
-      text.append(el('span', 'reply-card__word reply-card__word--spoken', `${word} `));
-    });
-
-    card.append(head, text);
-    return card;
+    return {
+      root,
+      orb: null,
+      statusLabel: null,
+      transcript: null,
+      replyText: null,
+      fallbackForm: fallback.form,
+      fallbackInput: fallback.input,
+      ...controls
+    };
   }
 
   function buildCall(state) {
@@ -315,7 +309,8 @@ export function mount(outlet) {
     const top = el('div', 'topbar');
 
     const statusPill = el('div', 'pill pill--label topbar__center');
-    statusPill.append(el('span', 'type-pill-label', copy[state.callState] || copy.thinking));
+    const statusLabel = el('span', 'type-pill-label', copy[state.callState] || copy.thinking);
+    statusPill.append(statusLabel);
     top.append(statusPill);
 
     const menuAnchor = el('div', 'call__menu-anchor');
@@ -341,29 +336,159 @@ export function mount(outlet) {
     orbHost.append(orb.el);
 
     const content = el('div', 'call__content');
-    content.append(el('p', 'call__label', 'You'));
-    content.append(el('p', 'call__transcript', state.transcript || ''));
-    content.append(buildReplyCard(state));
+    const transcript = el('p', 'call__transcript', state.transcript || '');
+    const card = el('div', 'glass-card reply-card');
+    card.setAttribute('aria-live', 'polite');
+
+    const head = el('div', 'reply-card__head');
+    head.append(el('span', 'orb orb--mini'), el('span', 'reply-card__name', 'DawaiSaathi'));
+
+    const replyText = el('p', 'reply-card__text');
+    card.append(head, replyText);
+
+    content.append(el('p', 'call__label', 'You'), transcript, card);
+
+    const fallback = buildTextFallback(state.textFallbackOpen);
+    const controls = buildControls(state);
+
+    root.append(orbHost, content, fallback.form, controls.controls);
+
+    return {
+      root,
+      orb,
+      statusLabel,
+      transcript,
+      replyText,
+      replyCard: card,
+      fallbackForm: fallback.form,
+      fallbackInput: fallback.input,
+      ...controls
+    };
+  }
+
+  const MIC_LABELS = {
+    idle: 'Start listening',
+    listening: 'Stop listening',
+    thinking: 'Listening is paused',
+    speaking: 'Talk over the reply'
+  };
+
+  function syncMic(state) {
+    const { micWrap, mic } = refs;
+    if (!micWrap || !mic) return;
+
+    micWrap.classList.toggle('mic-wrap--listening', state.callState === 'listening');
+    micWrap.classList.toggle('mic-wrap--speaking', state.callState === 'speaking');
 
     const usePause = state.callState === 'listening' || state.callState === 'speaking';
+    const iconName = state.callState === 'listening' ? 'pause' : 'mic';
+    if (mic.dataset.icon !== iconName) {
+      mic.dataset.icon = iconName;
+      mic.replaceChildren(icon(iconName, 30));
+    }
+    mic.setAttribute('aria-label', MIC_LABELS[state.callState] || MIC_LABELS.idle);
+    mic.setAttribute('aria-pressed', String(usePause));
+    if (!isSttSupported()) mic.setAttribute('aria-disabled', 'true');
+  }
 
-    root.append(orbHost, content, buildTextFallback(), buildControls(state, { usePause }));
-    return root;
+  function syncReply(state) {
+    const container = refs.replyText;
+    if (!container) return;
+
+    const text = String(state.replyText || '');
+    if (container.dataset.text !== text) {
+      container.dataset.text = text;
+      container.replaceChildren();
+      const words = text.split(/\s+/).filter(Boolean);
+      wordSpans = words.map((word) => el('span', 'reply-card__word', `${word} `));
+      container.append(...wordSpans);
+    }
+
+    const spoken = state.spokenWordIndex;
+    const allSpoken = spoken === null || spoken === undefined;
+    wordSpans.forEach((span, index) => {
+      span.classList.toggle('reply-card__word--spoken', allSpoken || index <= spoken);
+    });
+
+    refs.replyCard?.classList.toggle('reply-card--speaking', state.callState === 'speaking');
+  }
+
+  function syncCall(state) {
+    if (refs.statusLabel) {
+      const copy = COPY[state.lang] || COPY['en-IN'];
+      const label = copy[state.callState] || copy.thinking;
+      if (refs.statusLabel.textContent !== label) refs.statusLabel.textContent = label;
+    }
+    if (refs.transcript) {
+      const text = state.transcript || '';
+      if (refs.transcript.textContent !== text) refs.transcript.textContent = text;
+    }
+    if (refs.orb) refs.orb.setState(state.callState);
+  }
+
+  function apply(state) {
+    syncMic(state);
+    syncCall(state);
+    syncReply(state);
+
+    if (refs.chatButton) refs.chatButton.setAttribute('aria-pressed', String(state.textFallbackOpen));
+    if (refs.fallbackForm) refs.fallbackForm.hidden = !state.textFallbackOpen;
   }
 
   function render() {
     const state = getState();
-    const key = JSON.stringify([state.lang, state.callState, state.transcript, state.replyText, fallbackOpen]);
-    if (key === renderKey) return;
-    renderKey = key;
-    outlet.replaceChildren(state.callState === 'idle' ? buildIdle(state) : buildCall(state));
+    const mode = state.callState === 'idle' ? 'idle' : 'call';
+    const key = JSON.stringify([state.lang, mode, state.textFallbackOpen]);
+
+    if (key !== shellKey) {
+      const previouslyOpen = Boolean(refs && !refs.fallbackForm.hidden);
+      shellKey = key;
+      refs = mode === 'idle' ? buildIdle(state) : buildCall(state);
+      wordSpans = [];
+      outlet.replaceChildren(refs.root);
+      if (state.textFallbackOpen && !previouslyOpen) {
+        // Opening the fallback is an explicit tap: put the caret in the field.
+        window.requestAnimationFrame(() => refs.fallbackInput?.focus());
+      }
+    }
+
+    apply(state);
+  }
+
+  function onKeydown(event) {
+    if (event.defaultPrevented) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      callFlow.stop();
+      return;
+    }
+
+    if (event.code !== 'Space') return;
+
+    const target = event.target;
+    const typing =
+      target &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+    if (typing) return;
+
+    event.preventDefault();
+    if (getState().callState === 'idle') {
+      callFlow.startCheckIn().catch((err) => console.error('[home] check-in failed', err));
+    } else {
+      callFlow.toggleMic();
+    }
   }
 
   const unsubscribe = subscribe(render);
   document.documentElement.lang = getState().lang;
+  document.addEventListener('keydown', onKeydown);
   render();
 
   return () => {
     unsubscribe();
+    document.removeEventListener('keydown', onKeydown);
+    // Leaving the screen (or the app) must never leave a call running.
+    callFlow.stop();
   };
 }

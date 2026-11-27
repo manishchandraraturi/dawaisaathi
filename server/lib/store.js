@@ -73,13 +73,38 @@ function isUsableDb(value) {
   );
 }
 
+/**
+ * Windows refuses to replace a file another process has open, so an atomic
+ * rename can fail with a transient EPERM/EBUSY (also seen from virus scanners
+ * and the search indexer). Retry briefly before giving up.
+ */
+function renameWithRetry(from, to) {
+  const attempts = 5;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      const transient = err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES';
+      if (!transient || attempt === attempts) throw err;
+
+      const until = Date.now() + 20 * attempt;
+      while (Date.now() < until) {
+        // deliberate short wait: saveDb() is synchronous by contract
+      }
+    }
+  }
+}
+
 function writeDb(next) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmpPath = `${DB_PATH}.tmp`;
+  // Per-process temp name: `node --test` runs each test file in its own
+  // process, and two of them saving at once must not fight over one temp file.
+  const tmpPath = `${DB_PATH}.${process.pid}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2), 'utf8');
   // renameSync within the same directory is atomic on POSIX, so a crash can
   // never leave a half-written db.json behind.
-  fs.renameSync(tmpPath, DB_PATH);
+  renameWithRetry(tmpPath, DB_PATH);
   db = next;
 }
 
