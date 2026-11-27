@@ -27,16 +27,16 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 **Checks:** compose boots <30 s; no secrets in repo.
 
 ## Phase 1 — Design System & Screens
-- [ ] `css/tokens.css` (every token in DESIGN.md §3)
-- [ ] `css/base.css` (font, backdrop, phone frame, status bar, mobile fallback)
-- [ ] `ui/orb.js` + orb CSS with 5 states
-- [ ] `ui/dust.js` star-dust canvas
-- [ ] Inline SVG icons (12 listed)
-- [ ] Voice Home static layout (pills, orb, title, controls)
-- [ ] Running state layout (transcript + glass reply card)
-- [ ] Dose History static layout (search, sections, list cards with mock data)
-- [ ] Family Setup static layout
-- [ ] Hash router `#/`, `#/history`, `#/setup`
+- [x] `css/tokens.css` (every token in DESIGN.md §3)
+- [x] `css/base.css` (font, backdrop, phone frame, status bar, mobile fallback)
+- [x] `ui/orb.js` + orb CSS with 5 states
+- [x] `ui/dust.js` star-dust canvas
+- [x] Inline SVG icons (12 listed)
+- [x] Voice Home static layout (pills, orb, title, controls)
+- [x] Running state layout (transcript + glass reply card)
+- [x] Dose History static layout (search, sections, list cards with live data)
+- [x] Family Setup static layout
+- [x] Hash router `#/`, `#/history`, `#/setup`
 **Done when:** screens visually match the reference image side by side at 390×844.
 **Checks:** no console errors; Lighthouse accessibility ≥ 90; mobile ≤ 480 px full-screen works.
 
@@ -71,10 +71,10 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 **Checks:** ≥ 90% of phrases in TESTING.md table classified right; flow completes in < 60 s.
 
 ## Phase 5 — Family Side (F5, F6, F7, F8)
-- [ ] Dose History live data, grouping Today/Yesterday, search, status filter
-- [ ] Alerts block + acknowledge
-- [ ] Weekly Summary card + speak button (`GET /api/doses/summary`)
-- [ ] Family Setup form → `PUT /api/profile`; add/remove medicine
+- [x] Dose History live data, grouping Today/Yesterday, search, status filter
+- [x] Alerts block + acknowledge
+- [ ] Weekly Summary card + speak button (`GET /api/doses/summary`) — card + button built; speech lands with Phase 3 TTS
+- [x] Family Setup form → `PUT /api/profile`; add/remove medicine
 - [ ] (Should-have) Voice Setup F13 simple regex parse
 **Done when:** a completed call appears in Dose History within 1 s; setup edits change the next reminder.
 **Checks:** edits persist after container restart (volume).

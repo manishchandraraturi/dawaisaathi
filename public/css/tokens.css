@@ -1,0 +1,79 @@
+/*
+ * tokens.css — single source of truth for every colour, gradient and radius.
+ * Values are copied verbatim from docs/DESIGN.md §3 (palette), §2 (frame
+ * colours) and §4 (gradient stops that are not palette tokens). No other file
+ * is allowed to hardcode a hex value.
+ */
+
+:root {
+  /* --- DESIGN.md §3 palette ------------------------------------------- */
+  --bg-0: #000000;
+  --bg-1: #07040d;
+  --glow-violet: rgba(139, 92, 246, 0.28);
+  --glow-plum: rgba(88, 28, 135, 0.22);
+  --surface-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  --surface-pill: rgba(40, 32, 60, 0.65);
+  --surface-btn: #1a1426;
+  --surface-input: rgba(40, 32, 70, 0.6);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-soft: rgba(255, 255, 255, 0.08);
+  --border-ring: rgba(196, 181, 253, 0.55);
+  --text-1: #ffffff;
+  --text-2: #a09bb0;
+  --text-3: #77718a;
+  --text-4: #cfcadb;
+  --violet-300: #c4b5fd;
+  --violet-400: #a78bfa;
+  --violet-500: #8b5cf6;
+  --violet-600: #7c3aed;
+  --indigo-900: #1e1b4b;
+  --orb-night: #0b0720;
+  --blue-500: #3b82f6;
+  --cyan-300: #67e8f9;
+  --fuchsia-500: #d946ef;
+  --pink-300: #f9a8d4;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --neutral-chip: #94a3b8;
+  --badge-bg: #f2f2f7;
+  --badge-text: #111111;
+
+  /* --- DESIGN.md §2 desktop backdrop (gradient stops) ------------------ */
+  --backdrop-1: #f4d6cf;
+  --backdrop-2: #e6c3db;
+  --backdrop-3: #cdb5e3;
+  --backdrop-4: #e9d8f0;
+  --backdrop-sheen: rgba(255, 255, 255, 0.65);
+  --shadow-phone: 0 30px 80px rgba(80, 40, 120, 0.25);
+
+  /* --- DESIGN.md §4 orb swirl + §8 primary button text ----------------- */
+  --conic-blue: #2563eb;
+  --conic-cyan: #06b6d4;
+  --btn-text: #120a24;
+
+  /* --- Typography (§5) -------------------------------------------------- */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Noto Sans Kannada', sans-serif;
+
+  /* --- Geometry (§2, §6) ------------------------------------------------ */
+  --phone-w: 390px;
+  --phone-h: 844px;
+  --phone-radius: 48px;
+  --status-bar-h: 48px;
+  --screen-pad: 16px;
+  --radius-card: 20px;
+  --radius-list: 18px;
+  --radius-pill: 999px;
+  --radius-field: 14px;
+
+  /* --- Spacing scale (§6) ----------------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+}

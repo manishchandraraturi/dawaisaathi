@@ -1,0 +1,449 @@
+/*
+ * screens.css — placement for Voice Home (§7.1), running conversation (§7.2),
+ * Dose History (§7.3) and Family Setup (§7.4). Style never changes between
+ * screens, only placement (§7).
+ */
+
+/* --- Shared shell ------------------------------------------------------ */
+
+.home,
+.call,
+.history,
+.setup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 8px var(--screen-pad) 0;
+}
+
+.topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+.topbar__center {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  justify-items: center;
+  margin-bottom: 56px;
+  padding-top: var(--space-4);
+}
+
+.controls-row > :first-child {
+  justify-self: start;
+}
+
+.controls-row > :last-child {
+  justify-self: end;
+}
+
+.scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--space-8);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scroll-area::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* --- Voice Home, idle (§7.1) ------------------------------------------ */
+
+/* .topbar__center is absolutely positioned, so it is already the containing
+   block for the dropdown menu. */
+.home__lang .menu {
+  top: 48px;
+  left: 0;
+}
+
+.topbar__spacer {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+.home__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding-bottom: var(--space-8);
+}
+
+.home__title {
+  margin-top: var(--space-8);
+  max-width: 300px;
+}
+
+.home__prompt {
+  margin: 80px 0 0;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.text-fallback {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.text-fallback[hidden] {
+  display: none;
+}
+
+.text-fallback .field__input {
+  height: 44px;
+  border-radius: 22px;
+}
+
+.text-fallback .btn-primary {
+  width: auto;
+  height: 44px;
+  padding: 0 var(--space-4);
+  flex: 0 0 auto;
+}
+
+/* --- Running conversation (§7.2) -------------------------------------- */
+
+.call__menu-anchor {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.call__menu-anchor .menu {
+  top: 48px;
+  right: 0;
+}
+
+.call__orb {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.call__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--space-6);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.call__content::-webkit-scrollbar {
+  width: 0;
+}
+
+.call__label {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--text-4);
+}
+
+.call__transcript {
+  margin: 6px 0 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.reply-card {
+  margin-top: var(--space-4);
+  padding: 18px;
+}
+
+.reply-card--speaking {
+  border-color: var(--border-ring);
+}
+
+.reply-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reply-card__name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-4);
+}
+
+.reply-card__text {
+  margin: 10px 0 0;
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 500;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.reply-card__word {
+  color: var(--text-3);
+  transition: color 120ms ease;
+}
+
+.reply-card__word--spoken {
+  color: var(--text-1);
+}
+
+.call__controls {
+  margin-top: auto;
+}
+
+/* --- Dose History (§7.3) ---------------------------------------------- */
+
+.history__title {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.history__search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.alert-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.alert-card__dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--neutral-chip);
+}
+
+.alert-card__dot--high {
+  background: var(--error);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.6);
+}
+
+.alert-card__dot--medium {
+  background: var(--warning);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+}
+
+.alert-card__dot--low {
+  background: var(--neutral-chip);
+}
+
+.alert-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.alert-card__msg {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+.alert-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+}
+
+.summary-card {
+  margin-top: var(--space-4);
+  padding: 18px;
+}
+
+.summary-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.summary-card__label {
+  margin: 0;
+  color: var(--text-4);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.summary-card__count {
+  margin: 4px 0 0;
+  color: var(--text-1);
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 500;
+}
+
+.summary-card__text {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+.section {
+  margin-top: var(--space-6);
+}
+
+.section__title {
+  margin: 0 0 var(--space-3);
+}
+
+.section__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.section__empty {
+  margin: 0;
+  padding: var(--space-6) 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* --- Family Setup (§7.4) ---------------------------------------------- */
+
+.setup__title {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.setup-card {
+  margin-top: var(--space-4);
+  padding: 18px;
+}
+
+.setup-card__title {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.setup-card__help {
+  margin: var(--space-1) 0 0;
+  color: var(--text-4);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.med-row {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-soft);
+}
+
+.med-row__top {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: var(--space-2);
+}
+
+.med-row__bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr 40px;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.med-row .field {
+  margin-top: var(--space-2);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.setting-row__text {
+  min-width: 0;
+}
+
+.setting-row__title {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.setting-row__hint {
+  margin: 2px 0 0;
+  color: var(--text-4);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.integration-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.setup__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}

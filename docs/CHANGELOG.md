@@ -20,6 +20,27 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 1 — Design System & Screens] — 2026-11-27
+### Added
+- `public/css/tokens.css`: every DESIGN.md §3 token verbatim (palette, gradients, radii, shadows) plus the un-tokenised values the spec uses (`--backdrop-1..4`, `--backdrop-sheen`, `--shadow-phone`, `--conic-blue`, `--conic-cyan`, `--btn-text`, type/spacing scale).
+- `public/css/base.css`: desktop pastel-violet backdrop, 390×844 phone frame (radius 48, dark shadow), 9:41 status bar with signal/wifi/battery SVGs, §4 screen gradient, §5 Inter scale (34/600 hero → 11/500 pill, 1.4 body line-height), `:focus-visible` violet-300 ring, reduced-motion block, ≤480px full-screen rules with safe-area padding.
+- `public/css/components.css`: orb at 140/104/14px with the `::before` iridescent conic swirl and ring, all 5 states (idle/listening/thinking/speaking/error), 82px mic with rotating dotted halo, 40/56px round buttons, pills and split pill, glass and 72px list cards, 44px search field, 48px primary button, 15%-alpha status chips, form fields, switch, menus and toasts.
+- `public/css/screens.css`: Voice Home (idle + running), Dose History and Family Setup layouts from §6–§7.
+- `public/js/ui/icons.js`: 12 Lucide-style 22px stroke-1.75 inline SVGs, no emoji.
+- `public/js/ui/dust.js`: 140-dot canvas (1–2px, `rgba(196,181,253,.6)` at 0.2–0.7 alpha, top-right biased) drifting 0.1px/frame, static frame under `prefers-reduced-motion`.
+- `public/js/ui/orb.js`: `createOrb({size})` → `{el, setState, getState}` driving the 5 state classes.
+- `public/js/state.js`, `public/js/api.js`, `public/js/router.js`, `public/js/app.js`: plain store with subscribe, fetch wrapper for every non-call endpoint, hash router for `#/` `#/history` `#/setup`, and boot (dust, profile + health preload, toasts).
+- `public/js/screens/home.js`: §7.1 idle (history button, language dropdown persisted through `PUT /api/profile`, Demo chip, split pill, 140px orb, localised hero, chat/mic/X row) and §7.2 running state (104px orb, transcript, glass reply card with mini-orb and word spans).
+- `public/js/screens/history.js`: live doses/alerts/summary, debounced search, cycling status filter, alert acknowledge, IST Today/Yesterday/Earlier sections, 72px cards with pill avatar, chips and relative time.
+- `public/js/screens/setup.js`: elder + family fields, add/edit/delete medicine rows (max 8), demo-mode switch, reset demo data, Gemini/Twilio integration chips from `/api/health`, save via `PUT /api/profile`.
+
+### Changed
+- `public/index.html` now loads Inter 400/500/600, the four stylesheets, the phone frame with status bar, dust canvas, `#app` and `#toast-container`, and boots `/js/app.js` as a module.
+
+### Notes
+- tests: 11/11 pass · docker boot: ok · `/`, `/css/*`, `/js/*` all 200 · console clean on all three routes.
+- No Web Speech API and no `/api/call/*` yet (Phase 3/4); the mic and wave buttons surface an explanatory toast.
+
 ## [Phase 2 — Data & API] — 2026-11-27
 ### Added
 - `server/lib/store.js`: loads `data/db.json` into memory, reseeds from `server/data/seed.json` when missing/corrupt, resolves `<today|yesterday … IST ISO>` placeholders, writes atomically (tmp file + `fs.renameSync`), exports `getDb`, `saveDb`, `resetDb`.

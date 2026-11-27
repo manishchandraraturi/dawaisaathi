@@ -1,0 +1,283 @@
+/*
+ * base.css — backdrop, phone frame, status bar, screen gradient, typography
+ * and accessibility defaults. Every value comes from docs/DESIGN.md §2, §4,
+ * §5, §6 and §9.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  font-family: var(--font-sans);
+  color: var(--text-1);
+  background: radial-gradient(60% 40% at 50% 100%, var(--backdrop-sheen), transparent 70%),
+    linear-gradient(135deg, var(--backdrop-1) 0%, var(--backdrop-2) 35%, var(--backdrop-3) 70%, var(--backdrop-4) 100%);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* --- Phone frame (§2) -------------------------------------------------- */
+
+.backdrop {
+  display: grid;
+  place-items: center;
+}
+
+.phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--phone-w);
+  height: var(--phone-h);
+  border-radius: var(--phone-radius);
+  background: var(--bg-0);
+  box-shadow: var(--shadow-phone);
+  overflow: hidden;
+}
+
+.status-bar {
+  display: flex;
+  flex: 0 0 var(--status-bar-h);
+  align-items: center;
+  justify-content: space-between;
+  height: var(--status-bar-h);
+  padding: 0 var(--space-6);
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.status-bar__icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-bar__icons svg {
+  display: block;
+}
+
+/* --- Screen surface (§4) ----------------------------------------------- */
+
+.screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(60% 40% at 85% 12%, var(--glow-violet), transparent 70%),
+    radial-gradient(50% 35% at 20% 30%, var(--glow-plum), transparent 70%),
+    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
+}
+
+.dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Screen transition (§9): fade + translateY(8px), 280ms ease-out. */
+.app > * {
+  animation: screen-enter 280ms ease-out both;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Typography scale (§5) --------------------------------------------- */
+
+.type-hero {
+  margin: 0;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-align: center;
+  color: var(--text-1);
+}
+
+.type-prompt {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.type-pill-label {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.type-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--text-4);
+}
+
+.type-transcript {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.type-assistant-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-4);
+}
+
+.type-reply {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 500;
+}
+
+.type-section {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.type-list-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.type-list-preview {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.type-time {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--text-4);
+}
+
+.type-badge {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--badge-text);
+}
+
+.type-chip {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+/* --- Accessibility (§12) ----------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--violet-300);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Reduced motion (§9, §12) ------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Mobile: full-screen app, no frame (§2, §11) ------------------------ */
+
+@media (max-width: 480px) {
+  body {
+    display: block;
+    min-height: 100dvh;
+    padding: 0;
+    background: var(--bg-0);
+  }
+
+  .backdrop {
+    display: block;
+  }
+
+  .phone {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .status-bar {
+    display: none;
+  }
+
+  .app {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+}
