@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.9b + all-words intent matching complete; 62/62 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.9c pre-freeze bug-fix pass complete: 63/63 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 — Family Side (F5–F8 + F13 Voice Setup + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + clean-clone + line count; friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,16 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 22:15 IST (Phase 7.9c — Pre-freeze bug-fix pass)
+- Done:
+  - Fix 1 (`server/lib/companion.js`, `tests/dialogue.test.js`): `todayDoseStats()` now counts `total` against `db.medicines.length` so unstarted scheduled medicines are included (`1 of 2, 1 left` with seed data).
+  - Fix 2 (`server/lib/setupParser.js`, `tests/setupParser.test.js`): fixed `parts.length <= 1` in `buildConfirmText()` so single-medicine utterances keep the medicine and time in `confirmText`.
+  - Fix 3 (`public/js/voice/callFlow.js`): routed idle `sendText()` (`!session.doseId`) to `sendInbound()` (Voice Check-in) instead of starting a reminder call.
+  - Fix 4 (`public/js/voice/callFlow.js`): enabled inbound tap-to-interrupt in `toggleMic()`, added 350 ms post-TTS echo cooldown + `INBOUND_MAX_TURNS = 6` cap on `AUTO_LISTEN_AFTER_REPLY`, and added `epoch` guards in `sendTurn`/`sendInbound` `catch` blocks.
+  - Fix 5 (`public/js/screens/home.js`, `public/css/screens.css`): replaced dead `"Open ⋯ → Demo scripts"` idle hint with a clickable Demo scripts button/banner menu.
+  - Fix 6 (`docker-compose.yml`, `README.md`, `docs/TASKS.md`, `server/lib/intent.js`, `tests/intent.test.js`): replaced `env_file:` with `${VAR:-}` `environment:` defaults for older Compose compatibility, added `RATE_LIMIT_MAX` to `README.md`, ticked F14 chip in `TASKS.md`, and guarded `TIME_NOW` against medicine words (`"what time is my BP tablet"`).
+- Verified: `npm test` → 63/63 pass.
 
 ### Log entry — 2026-11-28 20:55 IST (Phase 7.9b — all-words rules in intent.js)
 - Done: added `allWords` (order-independent whole-word matching after `normalise()`) in `server/lib/intent.js` for `WHO_ARE_YOU`, `YOUR_NAME`, `NEXT_TABLET`, and `TIME_NOW`, plus unit tests in `tests/intent.test.js` (`"नाम क्या है तुम्हारा"`, `"क्या है मेरा नाम"`, `"कब है अगली गोली"`, `"what is the time"`).

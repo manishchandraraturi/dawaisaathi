@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per completed phase** (and per release tag). Newest on top.
 
+## [Phase 7.9c — Pre-Freeze Bug-Fix Pass] — 2026-11-28
+### Fixed
+- `server/lib/companion.js`: `todayDoseStats()` counts `total` against `db.medicines` so unstarted scheduled medicines are not omitted from `TODAY_STATUS`.
+- `server/lib/setupParser.js`: `buildConfirmText()` preserves single-medicine summaries (`parts.length <= 1`).
+- `public/js/voice/callFlow.js`: idle text fallback (`sendText`) routes to `sendInbound()` (Voice Check-in); `toggleMic()` interrupts inbound TTS; `AUTO_LISTEN_AFTER_REPLY` adds 350 ms cooldown and `INBOUND_MAX_TURNS = 6`; `catch` blocks guard on `session.epoch`.
+- `public/js/screens/home.js` + `screens.css`: idle Demo scripts hint and no-STT banner pill open the Demo scripts menu directly on click.
+- `docker-compose.yml`, `server/lib/intent.js`, `README.md`, `docs/TASKS.md`: replaced `env_file` with `${VAR:-}` `environment:` defaults, guarded `TIME_NOW` against medicine words, documented `RATE_LIMIT_MAX`, ticked F14 chip.
+
 ## [Phase 7.9b — Companion Polish] — 2026-11-28
 ### Added / Changed
 - `server/lib/companion.js` + `phrases.js` + `dialogue.js` (F1): added `formatSpokenTime(hhmm, lang)` (`रात 9 बजे`, `सुबह 8 बजकर 30 मिनट`, `ರಾತ್ರಿ 9 ಗಂಟೆ`, `9 pm`), capitalised spoken elder names, and removed duplicate `बजे`/`ಗಂಟೆ` from `greeting`, `nextTablet`, `timeNow`.
