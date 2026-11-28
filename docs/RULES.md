@@ -44,7 +44,7 @@
 - IDs: `elder_1`, `med_bp`, `dose_<timestamp>`, `alert_<timestamp>`.
 - Dates: ISO 8601 strings, UTC in storage; display in `Asia/Kolkata`.
 - Language codes exactly: `hi-IN`, `kn-IN`, `en-IN`.
-- Status enums exactly: dose `pending|taken|missed|unconfirmed`; alert type `MISSED_DOSE|EMERGENCY|STOCK_LOW|STOP_REQUESTED|UNCONFIRMED`; intent `DOSE_TAKEN|DOSE_NOT_YET|CONFUSED_WHICH|STOCK_LOW|UNWELL|STOP_CALLS|UNKNOWN`.
+- Status enums exactly: dose `pending|taken|missed|unconfirmed`; alert type `MISSED_DOSE|EMERGENCY|STOCK_LOW|STOP_REQUESTED|UNCONFIRMED`; intent `DOSE_TAKEN|DOSE_NOT_YET|CONFUSED_WHICH|STOCK_LOW|UNWELL|STOP_CALLS|WRONG_PERSON|UNKNOWN`.
 
 ## 5. Error handling protocol
 1. **Read the whole error** (message + stack + file/line) before touching code.

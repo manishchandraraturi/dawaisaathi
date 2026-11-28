@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.4 — voice & language polish (7.4.1 done: TTS locked to 0.9x with female-voice preference, `WRONG_PERSON` intent, Tamil/Telugu yes-no keywords; 7.4.2 done: in-memory `/api` rate limiter, S15 rewritten, 429 test); 7.4.3 (docs/tests polish) next, then Phase 8
+- **Current phase:** Phase 8 — Submission Package (Phase 7.4 complete: WRONG_PERSON intent, Tamil/Telugu yes-no, /api rate limiter, D-14 tap-to-interrupt, CHANGELOG, 44/44 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,25 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 07:40 IST (Phase 7.4.3 — intent tests, D-14 tap-to-interrupt, README note)
+- Done: closed the test/docs gap for the 7.4.1 voice work and recorded the barge-in decision.
+  - `tests/intent.test.js`: +6 tests — 2 WRONG_PERSON (`dada so rahe hain`/`sleeping`/`not at home`; `ಮಲಗಿದ್ದಾರೆ`) and 4 Tamil/Telugu yes-no (`aamam`/`ஆமாம்` → DOSE_TAKEN, `illai`/`இல்லை` → DOSE_NOT_YET, `avunu`/`అవును` → DOSE_TAKEN, `ledu`/`లేదు` → DOSE_NOT_YET).
+  - `docs/DECISIONS.md`: added D-14 — tap-to-interrupt instead of hands-free barge-in (Web Speech API echoes its own speaker output; mic/X cancels speech in <300 ms; rejected continuous listening during TTS).
+  - `README.md`: one line under "Limitations (honest)" noting tap-to-interrupt and a headphones tip for noisy rooms.
+- Files touched: `tests/intent.test.js`, `docs/DECISIONS.md`, `README.md`, `docs/MEMORY.md` — 29 new lines across the three deliverable files.
+- Verified: `npm test` → **44 pass / 0 fail**, `TEST_EXIT=0` (api 12, dialogue 21, intent 11).
+- Next: 7.4.4 (RULES.md §4 intent enum + CHANGELOG), then Phase 8.
+### Log entry — 2026-11-29 07:45 IST (Phase 7.4.4 — docs sync, CHANGELOG, RULES.md, Docker rebuild)
+- Done: documented WRONG_PERSON intent, Tamil/Telugu yes-no words, and /api rate limit in API.md, RULES.md and CHANGELOG.md; rebuilt Docker; all checks passed.
+  - `docs/API.md`: added `WRONG_PERSON` to intent check order, Tamil/Telugu yes-no fallback words, rate limit note (60 req/min/IP, 429 RATE_LIMITED)
+  - `docs/RULES.md`: added `WRONG_PERSON` to §4 intent enum list
+  - `docs/CHANGELOG.md`: added `[Phase 7.4 — Quick Wins] — 2026-11-28` entry covering all 7.4 items
+  - `npm test` → **44 pass / 0 fail**, `TEST_EXIT=0` (api 12, dialogue 21, intent 11)
+  - `docker compose up --build -d` — container running on port 3000, `/api/health` returns `{"status":"ok",...})
+- Files touched: `docs/API.md`, `docs/RULES.md`, `docs/CHANGELOG.md`, `docs/MEMORY.md`, `docs/TASKS.md` — 57 new lines across the deliverable files.
+- Verified: all checks pass, push ready.
+- Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
 
 ### Log entry — 2026-11-29 07:10 IST (Phase 7.4.2 — /api rate limiter, S15 rewrite, 429 test)
 - Done: the API can no longer be hammered, and the wrong-person behaviour is now asserted instead of expected-red.

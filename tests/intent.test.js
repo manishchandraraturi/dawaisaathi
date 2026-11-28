@@ -80,3 +80,33 @@ test('Hinglish and mixed-script input still classifies', () => {
   assert.strictEqual(classify('goli khatam ho rahi hai', 'hi-IN').intent, 'STOCK_LOW');
   assert.strictEqual(classify('  Haan   LE   LI  ', 'hi-IN').intent, 'DOSE_TAKEN', 'whitespace/case insensitive');
 });
+
+test('WRONG_PERSON: caregiver reports the elder is sleeping', () => {
+  assert.strictEqual(classify('dada so rahe hain', 'hi-IN').intent, 'WRONG_PERSON');
+  assert.strictEqual(classify('sleeping', 'hi-IN').intent, 'WRONG_PERSON');
+  assert.strictEqual(classify('not at home', 'hi-IN').intent, 'WRONG_PERSON');
+});
+
+test('WRONG_PERSON: Kannada sleeping phrase', () => {
+  assert.strictEqual(classify('ಮಲಗಿದ್ದಾರೆ', 'hi-IN').intent, 'WRONG_PERSON');
+});
+
+test('Tamil yes -> DOSE_TAKEN', () => {
+  assert.strictEqual(classify('aamam', 'hi-IN').intent, 'DOSE_TAKEN');
+  assert.strictEqual(classify('ஆமாம்', 'hi-IN').intent, 'DOSE_TAKEN');
+});
+
+test('Tamil no -> DOSE_NOT_YET', () => {
+  assert.strictEqual(classify('illai', 'hi-IN').intent, 'DOSE_NOT_YET');
+  assert.strictEqual(classify('இல்லை', 'hi-IN').intent, 'DOSE_NOT_YET');
+});
+
+test('Telugu yes -> DOSE_TAKEN', () => {
+  assert.strictEqual(classify('avunu', 'hi-IN').intent, 'DOSE_TAKEN');
+  assert.strictEqual(classify('అవును', 'hi-IN').intent, 'DOSE_TAKEN');
+});
+
+test('Telugu no -> DOSE_NOT_YET', () => {
+  assert.strictEqual(classify('ledu', 'hi-IN').intent, 'DOSE_NOT_YET');
+  assert.strictEqual(classify('లేదు', 'hi-IN').intent, 'DOSE_NOT_YET');
+});

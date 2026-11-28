@@ -104,6 +104,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [x] (7.2e) Mic sparkles no longer spin — `mic-sparkle-orbit` removed; 20 dots split into `.mic-sparkles` (`mic-drift-a`, 14s) and `.mic-sparkles::before` (`mic-drift-b`, 19s, −5s delay), each drifting on 3px non-circular translate paths with its own opacity twinkle, frozen under reduced motion
 - [x] (7.2c rev) Aura + ray/orb sparkles + mic spark canvas — `.orb-aura` haze (2.7× orb, blur 10px, leans 4% into the ray; ray end stop now `rgba(122,58,180,0.30)`), 150 ray + 70 orb-halo pinpoints with a 20% glow sprite and no drift, and 34 canvas sparks around the mic replacing the `.mic-sparkles` dot ring
 - [ ] Friend test: someone else clones and runs
+- [x] **7.4** Docs sync: WRONG_PERSON intent in API.md/RULES.md, Tamil/Telugu yes-no keywords, /api rate limiter (60 req/min/IP), CHANGELOG entry, 44/44 tests passing, Docker rebuild
 **Done when:** TESTING.md final checklist 100% ticked.
 
 ## Phase 8 — Submission Package

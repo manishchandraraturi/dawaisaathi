@@ -16,6 +16,7 @@
 | D-11 | Confidence thresholds 0.6 / 0.8 | Never log false "taken"; matches Round 1 risk statement | Single threshold |
 | D-12 | Emergency intents bypass confidence | Safety over precision | Require confirmation |
 | D-13 | Cut order if behind schedule | F13 Voice Setup → F14 Gemini → F7 Weekly Summary → live link | — |
+| D-14 | Tap-to-interrupt instead of hands-free barge-in | Browser Web Speech API picks up its own speaker output and causes echo loops; tapping the mic or X cancels speech in <300 ms | Continuous listening during TTS |
 
 ## Assumptions (please confirm — "Assumption" items)
 | ID | Assumption |

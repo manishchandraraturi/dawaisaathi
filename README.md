@@ -46,4 +46,4 @@ Node 20 · Express 4.19 · vanilla JS (no bundler) · JSON file store · Web Spe
 All design and build documents live in `/docs` (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
 ## Limitations (honest)
-Browser speech recognition varies by browser; Kannada voice output depends on the device's installed voices (text is always shown); real telephony is future work; not a medical device and gives no medical advice.
+Browser speech recognition varies by browser; Kannada voice output depends on the device's installed voices (text is always shown); real telephony is future work; not a medical device and gives no medical advice. Tap-to-interrupt: tapping the mic or X cancels speech immediately (hands-free barge-in is avoided to prevent speaker echo); use headphones for best voice recognition in noisy rooms.

@@ -19,6 +19,8 @@ Auth: **none** (prototype). Content-Type `application/json`. Errors: `{ "error":
 ## GET /api/health
 `200` → `{ "status":"ok", "time":"ISO", "integrations": { "gemini": false, "twilio": false } }`
 
+**Rate limit:** `GET /api` and all `/api/*` endpoints are in-memory rate-limited to **60 requests per minute per IP**. Headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` are sent on every response. Going over the limit returns **429** `{ error: { code: "RATE_LIMITED" } }` with a `Retry-After` header. The limit is configurable via the `RATE_LIMIT_MAX` environment variable (default 60).
+
 ## GET /api/profile
 `200` → `{ "profile": {elder,family}, "medicines": [...], "settings": {...} }`
 
@@ -69,7 +71,7 @@ Query: `range=today|yesterday|week|all` (default all), `status=taken|pending|mis
 `200` → `{ "ok": true }` (reseeds db.json).
 
 ## Intent keywords (lib/intent.js — extend, don't remove)
-Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET (incl. negations) → DOSE_TAKEN → UNKNOWN**. Exact phrase match → confidence 0.9; token match → 0.7; none → 0.3.
+Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → WRONG_PERSON → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET (incl. negations) → DOSE_TAKEN → UNKNOWN**. Exact phrase match → confidence 0.9; token match → 0.7; none → 0.3.
 | Intent | Hindi (Devanagari / Roman) | Kannada (script / Roman) | English |
 |---|---|---|---|
 | DOSE_TAKEN | हाँ, हां, ले ली, ले लिया, ho gaya, ले ली दवाई / haan, le li, le liya, kha li | ಹೌದು, ಆಯ್ತು, ತಗೊಂಡೆ, ತೆಗೆದುಕೊಂಡೆ / haudu, aytu, tagonde | yes, taken, done, i took it |
@@ -77,7 +79,10 @@ Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → STOC
 | CONFUSED_WHICH | कौन सी गोली, कौन सी दवाई / kaunsi goli | ಯಾವ ಮಾತ್ರೆ / yava matre | which tablet, which one |
 | STOCK_LOW | खत्म, खत्म हो रही, दवाई ख़त्म / khatam | ಮುಗಿಯುತ್ತಿದೆ, ಖಾಲಿ / mugiyuttide, khaali | finishing, running out, out of tablets |
 | UNWELL | चक्कर, सीने में दर्द, सांस, गिर गया / chakkar, seene mein dard, saans, gir gaya | ತಲೆ ಸುತ್ತು, ಎದೆ ನೋವು, ಉಸಿರು / tale suttu, ede novu | dizzy, chest pain, can't breathe, fell, unwell |
-| STOP_CALLS | मत करो फोन, बंद करो / mat karo, band karo | ಕರೆ ಮಾಡಬೇಡ / kare maadabeda | stop calling, don't call |
+| STOP_CALLS |मत करो फोन, बंद करो / mat karo, band karo | ಕರೆ ಮಾಡಬೇಡ / kare maadabeda | stop calling, don't call |
+| WRONG_PERSON | सो रहे hain, सो रहे hain / so rahe hain / sa rahe hain | ಮಲಗ these are / maleg iralu | sleeping | not at home |
+Tamil/Telugu yes-no fallback words: `aamam`/`ஆமாம்` → `DOSE_TAKEN`, `illai`/`இல்லை` → `DOSE_NOT_YET`, `avunu`/`అవును` → `DOSE_TAKEN`, `ledu`/`లేదు` → `DOSE_NOT_YET`.
+
 Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/no/not/didn't) **and** a taken-word → `DOSE_NOT_YET`.
 
 ## Spoken lines (lib/phrases.js) — `{name}` elder name, `{medicine}`, `{time}` (e.g. "8:00"), `{colour}`, `{shape}`
