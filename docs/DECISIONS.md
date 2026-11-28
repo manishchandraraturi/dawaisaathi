@@ -17,6 +17,7 @@
 | D-12 | Emergency intents bypass confidence | Safety over precision | Require confirmation |
 | D-13 | Cut order if behind schedule | F13 Voice Setup → F14 Gemini → F7 Weekly Summary → live link | — |
 | D-14 | Tap-to-interrupt instead of hands-free barge-in | Browser Web Speech API picks up its own speaker output and causes echo loops; tapping the mic or X cancels speech in <300 ms | Continuous listening during TTS |
+| D-15 | Rule-based Elder Companion first, Gemini open chat optional | Grounded deterministic replies from store.js (`companion.js`) work offline with zero keys and never hallucinate doses; Gemini `chatFallback` runs only on inbound `UNKNOWN` when `GEMINI_API_KEY` is set and passes length/dosage guards | LLM-only open chat (breaks offline and risks medical/schedule hallucination) |
 
 ## Assumptions (please confirm — "Assumption" items)
 | ID | Assumption |

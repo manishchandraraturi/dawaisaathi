@@ -19,7 +19,7 @@ Auth: **none** (prototype). Content-Type `application/json`. Errors: `{ "error":
 ## GET /api/health
 `200` → `{ "status":"ok", "time":"ISO", "integrations": { "gemini": false, "twilio": false } }`
 
-**Rate limit:** `GET /api` and all `/api/*` endpoints are in-memory rate-limited to **60 requests per minute per IP**. Headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` are sent on every response. Going over the limit returns **429** `{ error: { code: "RATE_LIMITED" } }` with a `Retry-After` header. The limit is configurable via the `RATE_LIMIT_MAX` environment variable (default 60).
+**Rate limit:** `GET /api` and all `/api/*` endpoints are in-memory rate-limited to **300 requests per minute per IP**. Headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` are sent on every response. Going over the limit returns **429** `{ error: { code: "RATE_LIMITED" } }` with a `Retry-After` header. The limit is configurable via the `RATE_LIMIT_MAX` environment variable (default 300).
 
 ## GET /api/profile
 `200` → `{ "profile": {elder,family}, "medicines": [...], "settings": {...} }`
@@ -71,7 +71,7 @@ Query: `range=today|yesterday|week|all` (default all), `status=taken|pending|mis
 `200` → `{ "ok": true }` (reseeds db.json).
 
 ## Intent keywords (lib/intent.js — extend, don't remove)
-Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → WRONG_PERSON → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET (incl. negations) → DOSE_TAKEN → UNKNOWN**. Exact phrase match → confidence 0.9; token match → 0.7; none → 0.3.
+Match on lowercased, trimmed whole-word token sequences; priority order: **UNWELL > STOP_CALLS > MEDICAL_QUESTION > STOCK_LOW > WRONG_PERSON > MESSAGE_FAMILY > CALL_REQUEST > NEXT_TABLET > TODAY_STATUS > WHICH_MEDICINES > WHO_ARE_YOU > YOUR_NAME > TIME_NOW > CONFUSED_WHICH > DOSE_NOT_YET (incl. negations) > DOSE_TAKEN > GREETING > THANKS > HELP > UNKNOWN**. `classifyAll(text)` returns all matched intents in priority order; `classify(text)` returns the top one. Exact phrase match → confidence 0.9; token match → 0.7; none → 0.3.
 | Intent | Hindi (Devanagari / Roman) | Kannada (script / Roman) | English |
 |---|---|---|---|
 | DOSE_TAKEN | हाँ, हां, ले ली, ले लिया, ho gaya, ले ली दवाई / haan, le li, le liya, kha li | ಹೌದು, ಆಯ್ತು, ತಗೊಂಡೆ, ತೆಗೆದುಕೊಂಡೆ / haudu, aytu, tagonde | yes, taken, done, i took it |
@@ -81,6 +81,18 @@ Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → WRON
 | UNWELL | चक्कर, सीने में दर्द, सांस, गिर गया / chakkar, seene mein dard, saans, gir gaya | ತಲೆ ಸುತ್ತು, ಎದೆ ನೋವು, ಉಸಿರು / tale suttu, ede novu | dizzy, chest pain, can't breathe, fell, unwell |
 | STOP_CALLS |मत करो फोन, बंद करो / mat karo, band karo | ಕರೆ ಮಾಡಬೇಡ / kare maadabeda | stop calling, don't call |
 | WRONG_PERSON | सो रहे हैं / so rahe hain | ಮಲಗಿದ್ದಾರೆ / malagiddare | sleeping / not at home |
+| MEDICAL_QUESTION | दुगनी, छोड़ दूँ, डॉक्टर / dugni, chhod du, khali pet | — | double, skip, can i take, empty stomach, side effect, before food, doctor |
+| MESSAGE_FAMILY | घरवालों को बताओ, बेटे को बोलो / ghar walon ko batao, bete ko bolo | ಮನೆಯವರಿಗೆ ಹೇಳಿ | tell my son, tell them i am fine |
+| CALL_REQUEST | बेटे को फोन, फोन लगा दो / bete ko phone, phone laga do | ಮಗನಿಗೆ ಕರೆ | call my son, call my daughter |
+| NEXT_TABLET | अगली दवाई, अगली गोली / agli dawai, agli goli | ಮುಂದಿನ ಮಾತ್ರೆ / mundina matre | next tablet, next medicine |
+| TODAY_STATUS | आज कितनी, कितनी गोली ली / aaj kitni, kitni goli li | ಇಂದು ಎಷ್ಟು | did i take, have i taken, how many tablets |
+| WHICH_MEDICINES | मेरी दवाइयाँ / meri dawai, meri dawaiyan | ನನ್ನ ಮಾತ್ರೆ | what medicines, my medicines |
+| WHO_ARE_YOU | तुम कौन हो, आप कौन हो / tum kaun ho, aap kaun ho | ನೀನು ಯಾರು | who are you |
+| YOUR_NAME | मेरा नाम क्या / mera naam kya | ನನ್ನ ಹೆಸರೇನು | what is my name |
+| TIME_NOW | कितने बजे, समय क्या / kitne baje, time kya | ಎಷ್ಟು ಗಂಟೆ | what time |
+| GREETING | नमस्ते / namaste | ನಮಸ್ಕಾರ | hello, hi |
+| THANKS | धन्यवाद, शुक्रिया / dhanyavaad, shukriya | ಧನ್ಯವಾದ | thank |
+| HELP | मदद / madad, तुम क्या कर सकती, tum kya kar | ಸಹಾಯ | help |
 Tamil/Telugu yes-no fallback words: `aamam`/`ஆமாம்` → `DOSE_TAKEN`, `illai`/`இல்லை` → `DOSE_NOT_YET`, `avunu`/`అవును` → `DOSE_TAKEN`, `ledu`/`లేదు` → `DOSE_NOT_YET`.
 
 Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/no/not/didn't) **and** a taken-word → `DOSE_NOT_YET`.

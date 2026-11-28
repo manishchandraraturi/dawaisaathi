@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per completed phase** (and per release tag). Newest on top.
 
+## [Phase 7.9 — Elder Companion] — 2026-11-28
+### Added
+- `server/lib/intent.js`: 12 Elder Companion intents (`NEXT_TABLET`, `TODAY_STATUS`, `WHICH_MEDICINES`, `WHO_ARE_YOU`, `YOUR_NAME`, `TIME_NOW`, `MESSAGE_FAMILY`, `CALL_REQUEST`, `MEDICAL_QUESTION`, `GREETING`, `THANKS`, `HELP`) and `classifyAll(text)` with whole-word token matching.
+- `server/lib/phrases.js`: companion spoken lines (`nextTablet`, `todayStatus`, `medicineList`, `whoAmI`, `yourName`, `timeNow`, `companionGreeting`, `thanks`, `help`, `notUnderstood`, `medicalRefusal`, `messageFamily`, `callRequest`) and family alerts (`FAMILY_MESSAGE`, `CALL_REQUEST`).
+- `server/lib/companion.js` + `server/lib/dialogue.js`: grounded companion answers, multi-intent inbound alerts/replies (max 2 lines, emergency first), compound `STOCK_LOW`/`UNWELL` + `DOSE_NOT_YET` turn handling, and companion query repeat-question replies without consuming dose attempts.
+- `public/js/voice/callFlow.js`: `AUTO_LISTEN_AFTER_REPLY = true` auto-listens after inbound TTS ends (stops on 6 s silence, X, Esc, or terminal states).
+- `server/lib/gemini.js`: optional `chatFallback()` on inbound `UNKNOWN` with 6 s timeout, ≤200 char and dosage-unit regex safety guard.
+- `tests/intent.test.js` & `tests/dialogue.test.js`: 58/58 tests passing.
+
 ## [Phase 7.4 — Quick Wins] — 2026-11-28
 ### Added
 - 0.9x female-preferred TTS: `DEFAULT_RATE` reduced to 0.9 for every reply, `FEMALE_VOICE_RE` voice picker for hi-IN/kn-IN/en-IN

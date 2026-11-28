@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (All 8 audit fixes complete: empty instructions, strict setupParser tests, localised TTS demoScripts, 300/min rate limit, SVG favicon, clean API.md WRONG_PERSON row, Voice Home Demo hint/banner, Setup Speak fallback; 54/54 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.9 Elder Companion C1–C6 complete: 12 companion intents, `classifyAll`, grounded `companion.js`, multi-intent inbound/turn, auto-listen after inbound reply, optional guarded `chatFallback`, 58/58 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 — Family Side (F5–F8 + F13 Voice Setup + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + clean-clone + line count; friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,17 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 20:10 IST (Phase 7.9 — Elder Companion C1–C6)
+- Done: implemented full Elder Companion conversation layer across C1–C6:
+  - C1 `server/lib/intent.js`: added 12 companion intents + `classifyAll(text)` sorted by strict priority with whole-word matching for short tokens (`hi`, etc.).
+  - C2 `server/lib/phrases.js` + `docs/{DATABASE,API,RULES}.md`: added 13 companion phrase templates (`companionGreeting` preserves reminder `greeting`), `FAMILY_MESSAGE`/`CALL_REQUEST` alerts, and updated enum docs.
+  - C3 `server/lib/companion.js` + `server/lib/dialogue.js`: added `answer(intents, ctx)` using live store schedule/doses/IST clock; multi-intent inbound alerts + max 2-line replies (`UNWELL` first, `notUnderstood` fallback, `medicalRefusal` on `MEDICAL_QUESTION`); companion query repeat-question and compound `STOCK_LOW`/`UNWELL` + `DOSE_NOT_YET` handling on `/turn`.
+  - C4 `public/js/voice/callFlow.js`: added `AUTO_LISTEN_AFTER_REPLY = true` to auto-listen after inbound TTS `onEnd` (respecting 6 s silence, X, Esc).
+  - C5 `tests/{intent,dialogue}.test.js`: added 49 companion intent test phrases + compound `classifyAll` + inbound/turn HTTP API assertions (58/58 pass).
+  - C6 `server/lib/gemini.js` + `server/lib/dialogue.js`: added `chatFallback()` on inbound `UNKNOWN` when `GEMINI_API_KEY` is set (6 s timeout, ≤200 chars, `/\b\d+\s?(mg|ml)\b/i` guard, `notUnderstood` fallback).
+- Docs updated: `README.md` ("What the elder can say"), `docs/API.md`, `docs/DECISIONS.md` (D-15), `docs/CHANGELOG.md`, `docs/TASKS.md`, `docs/MEMORY.md`.
+- Verified: `npm test` → 58/58 pass.
 
 ### Log entry — 2026-11-28 19:45 IST (Audit Fixes 1–8)
 - Done:

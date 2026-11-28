@@ -26,6 +26,17 @@ Open **http://localhost:3000** in **Chrome or Edge** (microphone + speech recogn
 6. Open **Dose History** (top-left) to see doses, alerts, weekly summary.
 No microphone? Use the **chat** button (bottom-left) and type the same phrases.
 
+## What the elder can say
+| Intent | Examples (Hindi / Kannada / English) | What happens |
+|---|---|---|
+| Dose taken / not yet | `haan le li` / `ಹೌದು ತಗೊಂಡೆ` / `yes I took it` · `nahi` / `ಇನ್ನೂ ಇಲ್ಲ` | Logs dose or schedules 15 s demo retry |
+| Next tablet & schedule | `अगली दवाई` / `ಮುಂದಿನ ಮಾತ್ರೆ` / `next tablet` · `मेरी दवाइयाँ` / `my medicines` | Reads next dose time or full schedule |
+| Today's progress & clock | `आज कितनी` / `ಇಂದು ಎಷ್ಟು` / `how many tablets` · `kitne baje` / `what time` | Counts today's taken doses or tells IST time |
+| Identity & small talk | `tum kaun ho` · `mera naam kya` · `namaste` · `thank you` · `help` | Introduces DawaiSaathi, elder's name, or help |
+| Family message / call | `घरवालों को बताओ` / `tell my son` · `फोन लगा दो` / `call my son` | Creates `FAMILY_MESSAGE` or `CALL_REQUEST` alert |
+| Medicine low / confused | `goli khatam ho rahi hai` / `ಮುಗಿಯುತ್ತಿದೆ` · `kaunsi goli` | Flags low stock + alerts family or describes tablet |
+| Medical safety / unwell | `can I take double` / `दुगनी` · `chakkar aa raha hai` / `ತಲೆ ಸುತ್ತು` | Refuses dosing advice or triggers emergency alert + 108 |
+
 ## Optional environment variables
 Copy `.env.example` to `.env` only if you want extras.
 | Variable | Purpose | Without it |
