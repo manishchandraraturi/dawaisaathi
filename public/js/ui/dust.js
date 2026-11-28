@@ -1,156 +1,239 @@
 /*
- * dust.js — star-dust canvas (DESIGN.md §4).
+ * dust.js — star-dust particles and the atmosphere layers every screen shares.
  *
- * The dots sit only in the upper-right diagonal beam that enters at the top-right
- * corner and falls towards the orb, so the beam reads as lit air rather than an
- * overlay. They never reach the middle of the screen: the beam is cut at ~47%
- * of the height and its alpha fades out from 33%, well above the hero title, so
- * the text sits on clean black. 1–2px crisp points (no blur), slow upward drift,
- * gentle per-dot twinkle. One static frame under prefers-reduced-motion.
+ * 85% of the particles sit in the diagonal band that runs from the top-right
+ * corner towards the middle of the screen, with a gaussian spread across the
+ * band, so the dust reads as lit air inside the beam rather than as an overlay.
+ * The other 15% are scattered sparsely over the right half. Nothing is drawn in
+ * the empty zone between the title and the controls: the band's alpha fades out
+ * before it (and History/Setup use only the top quarter of the screen, because
+ * their cards start right below the title).
+ *
+ * Each screen owns one full-screen canvas, created with its glow layer by
+ * `createAtmosphere`.
  */
 
-const DOT_COUNT = 140;
-const DRIFT_PER_FRAME = 0.1;
-const MAX_DPR = 3;
+/* --- U6 knobs: the only tuning values; change these, not the maths ------ */
+const DUST_COUNT = 240;
+const DUST_MAX_ALPHA = 0.9;
+const DUST_MAX_SIZE = 1.6;
 
-/* Beam line: from just outside the top-right corner to the orb centre. */
-const BEAM = { x1: 1.02, y1: -0.08, x2: 0.34, y2: 0.8 };
+/* Band: from just past the top-right corner to the middle of the screen. */
+const BAND_END = { x: 0.45, y: 0.42 };
+const BAND_SIGMA = 0.14; // perpendicular spread, fraction of the screen width
+const BAND_SHARE = 0.85;
+const FADE_FROM = 0.32; // alpha starts dropping here (fraction of the height)
 
-/* Upper zone only: 0.68 along the beam ends around 48% of the screen height. */
-const BEAM_END = 0.68;
-const FADE_START = 0.33;
-const FADE_END = 0.47;
+/* A handful of larger, very faint dots give the field some depth. */
+const LARGE_DOTS = 8;
+const LARGE_SIZE = 2.5;
+const LARGE_ALPHA = 0.15;
 
-export function startDust(canvas) {
+const DRIFT_MIN = 0.02; // px per 60fps frame, diagonally up-right
+const DRIFT_MAX = 0.06;
+const DUST_RGB = '214, 196, 255';
+const PINK_RGB = '255, 200, 230';
+const MAX_DPR = 2;
+const FRAME_MS = 1000 / 60;
+
+/* Where dust may appear: the whole beam on Voice Home, the top quarter on the
+   screens whose content starts higher. */
+const SCOPES = {
+  full: { yEnd: 0.46, bandY: BAND_END.y },
+  top: { yEnd: 0.25, bandY: 0.25 }
+};
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const smooth = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * One full-screen atmosphere: the corner glow plus its star-dust canvas.
+ * Returns a fragment to prepend to a screen root, and the teardown for them.
+ * @param {'full' | 'top'} scope
+ */
+export function createAtmosphere(scope = 'full') {
+  const glow = document.createElement('div');
+  glow.className = scope === 'top' ? 'screen-glow screen-glow--history' : 'screen-glow';
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'screen-dust';
+  canvas.setAttribute('aria-hidden', 'true');
+
+  const fragment = document.createDocumentFragment();
+  fragment.append(glow, canvas);
+
+  const dust = startDust(canvas, { scope });
+  return { el: fragment, stop: () => dust.stop() };
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ scope?: 'full' | 'top' }} options
+ */
+export function startDust(canvas, { scope = 'full' } = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     console.error('[dust] 2d context unavailable');
     return { stop() {} };
   }
 
-  const styles = window.getComputedStyle(document.documentElement);
-  const dustColor = styles.getPropertyValue('--prism-white').trim() || '#ffffff';
-  const tintColor = styles.getPropertyValue('--violet-300').trim() || dustColor;
-  const rgb = (hex) => {
-    const value = hex.replace('#', '');
-    const int = Number.parseInt(value, 16);
-    if (Number.isNaN(int)) return '255, 255, 255';
-    return `${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}`;
-  };
-  const coreRgb = rgb(dustColor);
-  const tintRgb = rgb(tintColor);
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
+  const zone = SCOPES[scope] || SCOPES.full;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
 
   let dots = [];
+  let bigDots = [];
   let width = 0;
   let height = 0;
-  let frameId = null;
+  let raf = 0;
+  let lastTs = 0;
 
-  /* Smooth 1 → 0 ramp between the two height fractions (smoothstep). */
-  function zoneFade(y) {
-    const start = FADE_START * height;
-    const end = FADE_END * height;
-    if (y <= start) return 1;
-    if (y >= end) return 0;
-    const k = (y - start) / (end - start);
-    return 1 - k * k * (3 - 2 * k);
+  /* Box–Muller, called once per particle at spawn — never in the frame loop. */
+  function gauss() {
+    const u = 1 - Math.random();
+    const v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
 
-  function beamPoint() {
-    // Bias towards the top-right end of the beam, where the light is strongest.
-    const t = BEAM_END * Math.pow(Math.random(), 1.35);
-    const x = (BEAM.x1 + (BEAM.x2 - BEAM.x1) * t) * width;
-    const y = (BEAM.y1 + (BEAM.y2 - BEAM.y1) * t) * height;
+  function spawnPoint() {
+    const endX = width * BAND_END.x;
+    const endY = height * zone.bandY;
 
-    // Scatter perpendicular to the beam: tight near the source, wider further in.
-    const spread = width * (0.03 + 0.1 * (1 - t));
-    const jitter = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    // 15% scatter sparsely over the right half instead of following the beam.
+    if (Math.random() > BAND_SHARE) {
+      return { x: width * (0.5 + Math.random() * 0.5), y: Math.random() * endY };
+    }
 
-    return {
-      x: x + jitter * spread,
-      y: y + jitter * spread * 0.75 * zoneFade(y),
-      t
-    };
+    // Density falls off along the beam: most dust stays near the bright corner.
+    const t = Math.pow(Math.random(), 1.7);
+    const bx = width + (endX - width) * t;
+    const by = endY * t;
+
+    // Offset perpendicular to the beam with a gaussian, so it thins out evenly.
+    const dx = endX - width;
+    const dy = endY;
+    const len = Math.hypot(dx, dy) || 1;
+    const offset = gauss() * BAND_SIGMA * width;
+    return { x: bx + (-dy / len) * offset, y: by + (dx / len) * offset };
+  }
+
+  /* 1 inside the band, 0 past its fade — keeps the text zone clean. */
+  function fadeAt(y) {
+    return 1 - smooth(FADE_FROM * height, zone.yEnd * height, y);
+  }
+
+  function randomSize() {
+    return (0.5 + Math.random() * (DUST_MAX_SIZE - 0.5)) / 2; // diameter → radius
   }
 
   function makeDot() {
-    // Resample until the dot is visible, so no faint dots land in the text area.
-    let point = beamPoint();
-    let fade = zoneFade(point.y);
-    for (let attempt = 0; attempt < 6 && fade < 0.05; attempt += 1) {
-      point = beamPoint();
-      fade = zoneFade(point.y);
-    }
-
+    const point = spawnPoint();
     return {
       x: point.x,
       y: point.y,
-      radius: 0.5 + Math.random() * 0.5, // 1–2px diameter
-      alpha: (0.22 + Math.random() * 0.58) * fade,
-      twinkle: 0.6 + Math.random() * 1.8,
+      r: randomSize(),
+      alpha: 0.25 + Math.random() * (DUST_MAX_ALPHA - 0.25),
+      speed: 0.6 + Math.random() * 1.6,
       phase: Math.random() * Math.PI * 2,
-      tinted: Math.random() < 0.45
+      drift: DRIFT_MIN + Math.random() * (DRIFT_MAX - DRIFT_MIN),
+      pink: Math.random() < 0.1
     };
   }
 
   function spawnDots() {
-    dots = Array.from({ length: DOT_COUNT }, makeDot);
+    dots = Array.from({ length: DUST_COUNT }, makeDot);
+    bigDots = Array.from({ length: LARGE_DOTS }, () => {
+      const point = spawnPoint();
+      return { x: point.x, y: point.y, r: LARGE_SIZE / 2, alpha: LARGE_ALPHA };
+    });
   }
 
   function paint(time) {
     ctx.clearRect(0, 0, width, height);
+
     for (const dot of dots) {
-      const pulse = 0.78 + 0.22 * Math.sin(time * dot.twinkle + dot.phase);
-      const alpha = Math.min(0.9, dot.alpha * pulse);
+      const fade = fadeAt(dot.y);
+      if (fade <= 0) continue;
+      const alpha = dot.alpha * (0.6 + 0.4 * Math.sin(time * dot.speed + dot.phase)) * fade;
+      ctx.fillStyle = `rgba(${dot.pink ? PINK_RGB : DUST_RGB}, ${alpha.toFixed(3)})`;
       ctx.beginPath();
-      ctx.fillStyle = `rgba(${dot.tinted ? tintRgb : coreRgb}, ${alpha.toFixed(3)})`;
-      ctx.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2);
+      ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const dot of bigDots) {
+      const fade = fadeAt(dot.y);
+      if (fade <= 0) continue;
+      ctx.fillStyle = `rgba(${DUST_RGB}, ${(dot.alpha * fade).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
+  function recycle(dot) {
+    const fresh = makeDot();
+    dot.x = fresh.x;
+    dot.y = fresh.y;
+    dot.r = fresh.r;
+    dot.alpha = fresh.alpha;
+    dot.pink = fresh.pink;
+  }
+
   function step(ts) {
+    // Rebuilt shell (language change) or route change: stop instead of leaking.
+    if (!canvas.isConnected) {
+      raf = 0;
+      return;
+    }
+    raf = window.requestAnimationFrame(step);
+    if (document.hidden) return;
+
+    const dt = lastTs ? Math.min((ts - lastTs) / FRAME_MS, 3) : 1;
+    lastTs = ts;
+
     for (const dot of dots) {
-      dot.y -= DRIFT_PER_FRAME;
-      dot.x += 0.02;
-      if (dot.y < -2) {
-        // Recycle at the beam source so the field never empties, keeping the new
-        // dot's fade-weighted alpha instead of the old one's.
-        const fresh = makeDot();
+      dot.x += dot.drift * dt;
+      dot.y -= dot.drift * 0.8 * dt;
+      // Wrap back into the band from the top-right, so the field never empties.
+      if (dot.x > width + 2 || dot.y < -2) recycle(dot);
+    }
+    for (const dot of bigDots) {
+      dot.x += DRIFT_MIN * dt;
+      dot.y -= DRIFT_MIN * 0.8 * dt;
+      if (dot.x > width + 2 || dot.y < -2) {
+        const fresh = spawnPoint();
         dot.x = fresh.x;
-        dot.y = fresh.y < 0 ? fresh.y - height * 0.05 : fresh.y;
-        dot.alpha = fresh.alpha;
-        dot.radius = fresh.radius;
-        dot.tinted = fresh.tinted;
+        dot.y = fresh.y;
       }
     }
+
     paint(ts / 1000);
-    frameId = window.requestAnimationFrame(step);
   }
 
-  function stopAnimation() {
-    if (frameId !== null) {
-      window.cancelAnimationFrame(frameId);
-      frameId = null;
-    }
+  function stop() {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
   }
 
-  function startAnimation() {
-    stopAnimation();
-    if (reducedMotion.matches) {
+  function start() {
+    stop();
+    if (reduce.matches) {
       paint(0.4);
       return;
     }
-    frameId = window.requestAnimationFrame(step);
+    lastTs = 0;
+    raf = window.requestAnimationFrame(step);
   }
 
   function resize() {
-    const rect = canvas.getBoundingClientRect();
+    // `clientWidth` is 0 until the screen is inserted; the observer calls back.
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    width = rect.width;
-    height = rect.height;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
     if (!width || !height) return;
 
     canvas.width = Math.round(width * dpr);
@@ -158,24 +241,19 @@ export function startDust(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     spawnDots();
-    startAnimation();
+    start();
   }
 
-  function onMotionPreferenceChange() {
-    startAnimation();
-  }
-
-  resizeObserver?.observe(canvas);
-  window.addEventListener('resize', resize);
-  reducedMotion.addEventListener('change', onMotionPreferenceChange);
+  const onMotionChange = () => start();
+  observer?.observe(canvas);
+  reduce.addEventListener('change', onMotionChange);
   resize();
 
   return {
     stop() {
-      stopAnimation();
-      resizeObserver?.disconnect();
-      window.removeEventListener('resize', resize);
-      reducedMotion.removeEventListener('change', onMotionPreferenceChange);
+      stop();
+      observer?.disconnect();
+      reduce.removeEventListener('change', onMotionChange);
     }
   };
 }

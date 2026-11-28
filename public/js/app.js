@@ -1,18 +1,17 @@
 /*
- * app.js — boot: load the profile + integration flags, start the star-dust
- * canvas, render toasts and hand control to the hash router.
+ * app.js — boot: load the profile + integration flags, render toasts and hand
+ * control to the hash router. Each screen brings its own atmosphere layers
+ * (glow + star-dust) so they are torn down with it.
  */
 
 import { api } from './api.js';
 import { startRouter } from './router.js';
 import { setState, showToast } from './state.js';
-import { startDust } from './ui/dust.js';
 
 const TOAST_MS = 2500;
 const TOAST_EXIT_MS = 400;
 
 const outlet = document.getElementById('app');
-const canvas = document.getElementById('dust');
 const toastContainer = document.getElementById('toast-container');
 
 function removeToast(node) {
@@ -51,8 +50,6 @@ async function loadInitialState() {
 
 async function boot() {
   window.addEventListener('dawai:toast', (event) => renderToast(event.detail));
-
-  if (canvas) startDust(canvas);
 
   await loadInitialState();
   startRouter(outlet);

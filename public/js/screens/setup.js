@@ -4,6 +4,7 @@
  */
 
 import { icon } from '../ui/icons.js';
+import { createAtmosphere } from '../ui/dust.js';
 import { api } from '../api.js';
 import { setState, showToast } from '../state.js';
 
@@ -143,7 +144,8 @@ export function mount(outlet) {
   const scroll = el('div', 'scroll-area');
   scroll.append(elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
 
-  root.append(el('div', 'screen-glow screen-glow--history'), top, scroll);
+  const atmosphere = createAtmosphere('top');
+  root.append(atmosphere.el, top, scroll);
 
   // --- medicine rows ---------------------------------------------------
   function renderMedicineRows() {
@@ -305,5 +307,6 @@ export function mount(outlet) {
 
   return () => {
     disposed = true;
+    atmosphere.stop();
   };
 }

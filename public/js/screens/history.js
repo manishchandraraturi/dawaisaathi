@@ -5,6 +5,7 @@
  */
 
 import { icon } from '../ui/icons.js';
+import { createAtmosphere } from '../ui/dust.js';
 import { api } from '../api.js';
 import { getState, setState, showToast } from '../state.js';
 import { speak, cancel as cancelSpeech, isSpeaking } from '../voice/tts.js';
@@ -144,8 +145,10 @@ export function mount(outlet) {
   const sections = el('div');
 
   scroll.append(alertsBox, summarySection, sections);
-  // History light sits lower (over the search bar), so it takes its own variant.
-  root.append(el('div', 'screen-glow screen-glow--history'), top, searchRow, scroll);
+  // History light sits lower (over the search bar) and its dust keeps to the top
+  // quarter, so it takes the 'top' atmosphere.
+  const atmosphere = createAtmosphere('top');
+  root.append(atmosphere.el, top, searchRow, scroll);
 
   // --- rendering -------------------------------------------------------
   function statusChip(status) {
@@ -352,6 +355,7 @@ export function mount(outlet) {
   return () => {
     disposed = true;
     if (searchTimer !== null) window.clearTimeout(searchTimer);
+    atmosphere.stop();
     cancelSpeech();
   };
 }

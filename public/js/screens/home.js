@@ -9,6 +9,7 @@
 
 import { icon } from '../ui/icons.js';
 import { createOrb } from '../ui/orb.js';
+import { createAtmosphere } from '../ui/dust.js';
 import { api } from '../api.js';
 import { getState, setState, showToast, subscribe } from '../state.js';
 import * as callFlow from '../voice/callFlow.js';
@@ -258,8 +259,8 @@ export function mount(outlet) {
   function buildIdle(state) {
     const copy = COPY[state.lang] || COPY['en-IN'];
     const root = el('div', 'home');
-    // Atmosphere layer: the corner ray, painted under all content.
-    const glow = el('div', 'screen-glow');
+    // Atmosphere layers (corner ray + star-dust) paint under all content.
+    const atmosphere = createAtmosphere('full');
     const top = el('div', 'topbar');
 
     const historyButton = roundButton('history', 'Open dose history');
@@ -297,10 +298,11 @@ export function mount(outlet) {
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
 
-    root.append(glow, top, body, fallback.form, controls.controls);
+    root.append(atmosphere.el, top, body, fallback.form, controls.controls);
 
     return {
       root,
+      atmosphere,
       orb: null,
       statusLabel: null,
       transcript: null,
@@ -315,7 +317,7 @@ export function mount(outlet) {
   function buildCall(state) {
     const copy = COPY[state.lang] || COPY['en-IN'];
     const root = el('div', 'call');
-    const glow = el('div', 'screen-glow');
+    const atmosphere = createAtmosphere('full');
     const top = el('div', 'topbar');
 
     const statusPill = el('div', 'pill pill--label topbar__center');
@@ -367,10 +369,11 @@ export function mount(outlet) {
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
 
-    root.append(glow, orbHost, content, fallback.form, controls.controls);
+    root.append(atmosphere.el, orbHost, content, fallback.form, controls.controls);
 
     return {
       root,
+      atmosphere,
       orb,
       statusLabel,
       transcript,
@@ -534,6 +537,7 @@ export function mount(outlet) {
   return () => {
     unsubscribe();
     document.removeEventListener('keydown', onKeydown);
+    refs?.atmosphere?.stop();
     // Leaving the screen (or the app) must never leave a call running.
     callFlow.stop();
   };

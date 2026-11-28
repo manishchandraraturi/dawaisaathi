@@ -80,9 +80,9 @@ body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(60% 40% at 85% 12%, var(--glow-violet), transparent 70%),
-    radial-gradient(50% 35% at 20% 30%, var(--glow-plum), transparent 70%),
-    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
+  /* Base is black only: the light comes from each screen's `.screen-glow`, so
+     there is one ray and no second wash tinting the top-left corner. */
+  background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
 }
 
 /* Screen layers, back to front: glow (0) → star-dust (0, painted after the
@@ -123,10 +123,11 @@ body {
     radial-gradient(34% 22% at 80% 36%, var(--glow-core), transparent 70%);
 }
 
-.dust {
+/* Star-dust canvas: one per screen, painted on top of that screen's glow. */
+.screen-dust {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
