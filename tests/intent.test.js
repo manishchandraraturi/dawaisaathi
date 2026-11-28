@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { classify } = require('../server/lib/intent');
+const { classify, classifyAll } = require('../server/lib/intent');
 
 // Exactly the 23 rows of TESTING.md §2, in order.
 const PHRASE_TABLE = [
@@ -109,4 +109,71 @@ test('Telugu yes -> DOSE_TAKEN', () => {
 test('Telugu no -> DOSE_NOT_YET', () => {
   assert.strictEqual(classify('ledu', 'hi-IN').intent, 'DOSE_NOT_YET');
   assert.strictEqual(classify('లేదు', 'hi-IN').intent, 'DOSE_NOT_YET');
+});
+
+test('Phase 7.9 companion intents classify in hi/kn/en (script + Roman)', () => {
+  const cases = [
+    ['अगली दवाई', 'NEXT_TABLET'],
+    ['agli goli kab hai', 'NEXT_TABLET'],
+    ['ಮುಂದಿನ ಮಾತ್ರೆ', 'NEXT_TABLET'],
+    ['mundina matre yavaga', 'NEXT_TABLET'],
+    ['when is my next tablet', 'NEXT_TABLET'],
+    ['आज कितनी', 'TODAY_STATUS'],
+    ['aaj kitni goli li', 'TODAY_STATUS'],
+    ['ಇಂದು ಎಷ್ಟು', 'TODAY_STATUS'],
+    ['how many tablets today', 'TODAY_STATUS'],
+    ['मेरी दवाइयाँ', 'WHICH_MEDICINES'],
+    ['meri dawaiyan batao', 'WHICH_MEDICINES'],
+    ['ನನ್ನ ಮಾತ್ರೆ', 'WHICH_MEDICINES'],
+    ['what medicines do i take', 'WHICH_MEDICINES'],
+    ['तुम कौन हो', 'WHO_ARE_YOU'],
+    ['aap kaun ho', 'WHO_ARE_YOU'],
+    ['ನೀನು ಯಾರು', 'WHO_ARE_YOU'],
+    ['who are you', 'WHO_ARE_YOU'],
+    ['मेरा नाम क्या है', 'YOUR_NAME'],
+    ['mera naam kya', 'YOUR_NAME'],
+    ['ನನ್ನ ಹೆಸರೇನು', 'YOUR_NAME'],
+    ['what is my name', 'YOUR_NAME'],
+    ['कितने बजे हैं', 'TIME_NOW'],
+    ['time kya hua', 'TIME_NOW'],
+    ['ಎಷ್ಟು ಗಂಟೆ', 'TIME_NOW'],
+    ['what time is it', 'TIME_NOW'],
+    ['घरवालों को बताओ', 'MESSAGE_FAMILY'],
+    ['bete ko bolo', 'MESSAGE_FAMILY'],
+    ['ಮನೆಯವರಿಗೆ ಹೇಳಿ', 'MESSAGE_FAMILY'],
+    ['tell my son', 'MESSAGE_FAMILY'],
+    ['बेटे को फोन', 'CALL_REQUEST'],
+    ['phone laga do', 'CALL_REQUEST'],
+    ['ಮಗನಿಗೆ ಕರೆ', 'CALL_REQUEST'],
+    ['call my daughter', 'CALL_REQUEST'],
+    ['can i take double', 'MEDICAL_QUESTION'],
+    ['khali pet le sakta', 'MEDICAL_QUESTION'],
+    ['दुगनी', 'MEDICAL_QUESTION'],
+    ['छोड़ दूँ', 'MEDICAL_QUESTION'],
+    ['नमस्ते', 'GREETING'],
+    ['hello', 'GREETING'],
+    ['hi', 'GREETING'],
+    ['ನಮಸ್ಕಾರ', 'GREETING'],
+    ['धन्यवाद', 'THANKS'],
+    ['shukriya', 'THANKS'],
+    ['ಧನ್ಯವಾದ', 'THANKS'],
+    ['thank you', 'THANKS'],
+    ['मदद', 'HELP'],
+    ['madad karo', 'HELP'],
+    ['ಸಹಾಯ', 'HELP'],
+    ['help me', 'HELP']
+  ];
+
+  assert.ok(cases.length >= 25);
+  for (const [text, expected] of cases) {
+    assert.strictEqual(classify(text, 'hi-IN').intent, expected, `"${text}" -> ${expected}`);
+  }
+  // Short token "hi" must match whole word only, never inside "this".
+  assert.strictEqual(classify('this tablet', 'en-IN').intent, 'UNKNOWN');
+});
+
+test('classifyAll returns STOCK_LOW and DOSE_NOT_YET for compound utterance', () => {
+  const intents = classifyAll('goli khatam ho rahi hai aur maine goli nahi li', 'hi-IN').map((r) => r.intent);
+  assert.ok(intents.includes('STOCK_LOW'), 'includes STOCK_LOW');
+  assert.ok(intents.includes('DOSE_NOT_YET'), 'includes DOSE_NOT_YET');
 });

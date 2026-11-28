@@ -373,3 +373,70 @@ test('inbound check-in never writes a dose', async () => {
   assert.strictEqual(result.intent, 'STOCK_LOW');
   assert.strictEqual(getDb().doseEvents.length, before);
 });
+
+test('Phase 7.9 inbound companion queries, medical refusal, and alerts', async () => {
+  const medNames = getDb().medicines.map((m) => m.name);
+  const nextRes = await http('/api/call/inbound', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'when is my next medicine', sttConfidence: 0.9, lang: 'en-IN' })
+  });
+  assert.strictEqual(nextRes.status, 200);
+  assert.strictEqual(nextRes.body.intent, 'NEXT_TABLET');
+  assert.ok(medNames.some((name) => nextRes.body.reply.text.includes(name)), 'reply includes medicine name');
+
+  const todayRes = await http('/api/call/inbound', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'how many tablets did i take', sttConfidence: 0.9, lang: 'en-IN' })
+  });
+  assert.strictEqual(todayRes.status, 200);
+  assert.strictEqual(todayRes.body.intent, 'TODAY_STATUS');
+  assert.ok(todayRes.body.reply.text.includes('1 of 1'), 'reply includes today count from seed');
+
+  const medRes = await http('/api/call/inbound', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'can i take double', sttConfidence: 0.9, lang: 'en-IN' })
+  });
+  assert.strictEqual(medRes.status, 200);
+  assert.strictEqual(medRes.body.intent, 'MEDICAL_QUESTION');
+  assert.strictEqual(medRes.body.reply.text, 'Please ask your doctor about this. Shall I tell your family?');
+
+  const msgRes = await http('/api/call/inbound', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'tell them i am fine', sttConfidence: 0.9, lang: 'en-IN' })
+  });
+  assert.strictEqual(msgRes.status, 200);
+  assert.strictEqual(msgRes.body.intent, 'MESSAGE_FAMILY');
+  assert.strictEqual(msgRes.body.alert.type, 'FAMILY_MESSAGE');
+  assert.ok(getDb().alerts.some((a) => a.type === 'FAMILY_MESSAGE'));
+});
+
+test('Phase 7.9 call/turn companion query repeats question without consuming attempt', async () => {
+  const start = await http('/api/call/start', {
+    method: 'POST',
+    body: JSON.stringify({ medicineId: 'med_bp', lang: 'hi-IN' })
+  });
+  const turn = await http('/api/call/turn', {
+    method: 'POST',
+    body: JSON.stringify({ doseId: start.body.doseId, text: 'mera naam kya hai', sttConfidence: 0.9, lang: 'hi-IN' })
+  });
+
+  assert.strictEqual(turn.status, 200);
+  assert.strictEqual(turn.body.state, 'ASKED');
+  assert.strictEqual(turn.body.attempt, 0);
+  assert.ok(turn.body.reply.text.includes('आप Papa हैं।'));
+  assert.ok(turn.body.reply.text.includes('आपने ले ली?'));
+
+  const compound = await http('/api/call/turn', {
+    method: 'POST',
+    body: JSON.stringify({
+      doseId: start.body.doseId,
+      text: 'goli khatam ho rahi hai aur maine goli nahi li',
+      sttConfidence: 0.9,
+      lang: 'hi-IN'
+    })
+  });
+  assert.strictEqual(compound.status, 200);
+  assert.strictEqual(compound.body.alert.type, 'STOCK_LOW');
+  assert.strictEqual(compound.body.state, 'RETRY_SCHEDULED');
+  assert.strictEqual(compound.body.attempt, 1);
+});
