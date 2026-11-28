@@ -16,6 +16,7 @@ import { stopDemoScript } from './demoScripts.js';
 
 export const MAX_TURNS = 8;
 
+const AUTO_LISTEN_AFTER_REPLY = true;
 const LINGER_MS = 2500;
 const ERROR_RESET_MS = 2000;
 
@@ -212,7 +213,15 @@ async function sendInbound(text, sttConfidence) {
     const result = await api.callInbound({ text, sttConfidence, lang: getState().lang });
     if (epoch !== session.epoch) return; // cancelled or replaced mid-check-in
     setState({ lastMeta: turnMeta(sttConfidence, result.intent) });
-    say(result.reply, () => finishCall(result));
+    say(result.reply, () => {
+      if (epoch !== session.epoch) return;
+      const terminal = result.state === 'EMERGENCY' || result.state === 'STOPPED';
+      if (AUTO_LISTEN_AFTER_REPLY && !terminal && isSttSupported()) {
+        beginListening('inbound');
+        return;
+      }
+      finishCall(result);
+    });
   } catch (err) {
     console.error('[callFlow] check-in failed', err);
     failCall('The reminder service could not be reached.');
