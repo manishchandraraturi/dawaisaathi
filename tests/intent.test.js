@@ -177,3 +177,16 @@ test('classifyAll returns STOCK_LOW and DOSE_NOT_YET for compound utterance', ()
   assert.ok(intents.includes('STOCK_LOW'), 'includes STOCK_LOW');
   assert.ok(intents.includes('DOSE_NOT_YET'), 'includes DOSE_NOT_YET');
 });
+
+test('Phase 7.9b polish: speech normalization, names, medical questions, taken + status', () => {
+  assert.strictEqual(classify('अगली गोली कब है', 'hi-IN').intent, 'NEXT_TABLET');
+  assert.strictEqual(classify('तुम्हारा नाम क्या है', 'hi-IN').intent, 'WHO_ARE_YOU');
+  assert.strictEqual(classify('बीपी की दो दवा ले लूं', 'hi-IN').intent, 'MEDICAL_QUESTION');
+  assert.strictEqual(classify('बीपी की दो दवा ले लूँ', 'hi-IN').intent, 'MEDICAL_QUESTION');
+  assert.strictEqual(classify('आज कितनी गोली लेनी थी', 'hi-IN').intent, 'TODAY_STATUS');
+  assert.strictEqual(classify('ले ली', 'hi-IN').intent, 'DOSE_TAKEN');
+
+  const combo = classifyAll('हां ले ली बट अभी और कितनी दवाई लेनी बाकी है', 'hi-IN').map((r) => r.intent);
+  assert.ok(combo.includes('DOSE_TAKEN'), 'combo includes DOSE_TAKEN');
+  assert.ok(combo.includes('TODAY_STATUS'), 'combo includes TODAY_STATUS');
+});

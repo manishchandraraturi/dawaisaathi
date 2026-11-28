@@ -346,6 +346,7 @@ const RULES = [
       'haan le li',
       'हाँ',
       'हाँ ले ली',
+      'ले ली',
       'हां',
       'han',
       'le li',
@@ -409,15 +410,31 @@ const TAKEN_WORDS = [
   'gaya'
 ];
 
-/** Lowercase, drop punctuation/apostrophes, collapse whitespace. */
+/**
+ * Lowercase, Unicode NFC, strip punctuation/nukta, fold chandrabindu to
+ * anusvara, collapse medicine/tablet inflections, and collapse whitespace.
+ */
 function normalise(text) {
   return String(text === undefined || text === null ? '' : text)
+    .normalize('NFD')
+    .replace(/\u093C/g, '')
+    .normalize('NFC')
     .toLowerCase()
     .replace(/['’`]/g, '')
-    .replace(/[.,!?;:"“”()[\]{}<>|/\\-]/g, ' ')
+    .replace(/[?।,.!;:"“”()[\]{}<>|/\\-]/g, ' ')
+    .replace(/\u0901/g, '\u0902')
+    .replace(/(?:दवाइयां|दवाइयों|दवाई)/g, 'दवा')
+    .replace(/गोलियां/g, 'गोली')
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+const NORMALISED_RULES = RULES.map((rule) => ({
+  intent: rule.intent,
+  phrases: rule.phrases.map((phrase) => ({ raw: phrase, norm: normalise(phrase) })).filter((p) => p.norm)
+}));
+const NORMALISED_NEGATORS = NEGATORS.map((word) => normalise(word));
+const NORMALISED_TAKEN_WORDS = TAKEN_WORDS.map((word) => normalise(word));
 
 function tokenize(text) {
   const cleaned = normalise(text);
@@ -440,7 +457,10 @@ function containsSequence(tokens, phraseTokens) {
 }
 
 function isNegatedTaken(tokens) {
-  return NEGATORS.some((word) => tokens.includes(word)) && TAKEN_WORDS.some((word) => tokens.includes(word));
+  return (
+    NORMALISED_NEGATORS.some((word) => tokens.includes(word)) &&
+    NORMALISED_TAKEN_WORDS.some((word) => tokens.includes(word))
+  );
 }
 
 /**
@@ -458,17 +478,17 @@ function classifyAll(text, lang) {
   const negated = isNegatedTaken(tokens);
   const results = [];
 
-  for (const rule of RULES) {
+  for (const rule of NORMALISED_RULES) {
     if (rule.intent === 'DOSE_TAKEN' && negated) continue;
 
     let match = null;
     for (const phrase of rule.phrases) {
-      if (cleaned === phrase) {
-        match = { intent: rule.intent, confidence: EXACT_CONFIDENCE, matched: phrase, lang };
+      if (cleaned === phrase.norm) {
+        match = { intent: rule.intent, confidence: EXACT_CONFIDENCE, matched: phrase.raw, lang };
         break;
       }
-      if (!match && containsSequence(tokens, phrase.split(' '))) {
-        match = { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: phrase, lang };
+      if (!match && containsSequence(tokens, phrase.norm.split(' '))) {
+        match = { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: phrase.raw, lang };
       }
     }
 

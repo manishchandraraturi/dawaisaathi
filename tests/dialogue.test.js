@@ -456,3 +456,26 @@ test('Phase 7.9b F1 formatSpokenTime formats hi/kn/en times', () => {
   assert.strictEqual(formatSpokenTime('08:30', 'en-IN'), '8:30 am');
   assert.strictEqual(formatSpokenTime('21:00', 'kn-IN'), 'ರಾತ್ರಿ 9 ಗಂಟೆ');
 });
+
+test('Phase 7.9b F3 taken + side question marks taken and reports remaining', async () => {
+  const start = await http('/api/call/start', {
+    method: 'POST',
+    body: JSON.stringify({ medicineId: 'med_sugar', lang: 'hi-IN' })
+  });
+  const turn = await http('/api/call/turn', {
+    method: 'POST',
+    body: JSON.stringify({
+      doseId: start.body.doseId,
+      text: 'हां ले ली बट अभी और कितनी दवाई लेनी बाकी है',
+      sttConfidence: 0.92,
+      lang: 'hi-IN'
+    })
+  });
+
+  assert.strictEqual(turn.status, 200);
+  assert.strictEqual(turn.body.state, 'TAKEN');
+  assert.strictEqual(turn.body.doseStatus, 'taken');
+  assert.strictEqual(turn.body.end, true);
+  assert.ok(turn.body.reply.text.includes('बहुत अच्छा। धन्यवाद।'));
+  assert.ok(turn.body.reply.text.includes('0 बाकी हैं।'));
+});
