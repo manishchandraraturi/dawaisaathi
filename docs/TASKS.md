@@ -92,6 +92,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 
 ## Phase 7 — Polish & Verify
 - [x] Pixel pass vs reference image (DESIGN.md) — canvas liquid orb, diagonal light ray + star-dust, 3-ring luminous mic, single Demo pill
+- [x] (7.2b) UI fidelity pass vs `refer.png` — Noto Sans Devanagari/Kannada fonts, per-pixel fluid orb (res 160/64/32, one 1.5px ring), corner-ray `.screen-glow` layer instead of the disc, banded star-dust on one canvas per screen, reference glass cards + accent summary button
 - [x] Reduced-motion, focus rings, aria labels — all icon buttons labelled, reply card `aria-live="polite"`, `--violet-300` focus ring, orb/dust freeze under reduced motion, 0 horizontal scroll at ≤480 px (fixed the `place-items` mobile collapse)
 - [x] README complete (README.md) — public repo URL in README + docs/README
 - [ ] Clean-clone test: fresh folder → `docker compose up --build` → main screen, no keys

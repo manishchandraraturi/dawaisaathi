@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish (7.3.1 confidence + intent line and the 7.2b UI fidelity pass done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,27 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 01:40 IST (Phase 7.2b — UI fidelity pass vs refer.png)
+- Done: the six-point pass, one commit per point.
+  - U1 fonts: Inter + Noto Sans Devanagari + Noto Sans Kannada load from Google Fonts (400/500/600, `display=swap`), are ordered ahead of the Latin system faces in `--font-sans`, and `:lang(hi)` / `:lang(kn)` hero titles get 46px leading.
+  - U2 orb: `ui/orb.js` is now the per-pixel fluid sphere (domain-warped flow over the unit disc, cool top-left rim, warm bottom-right, streaks, rim light, specular) at res 160 / 64 / 32 and 30 / 30 / 10 fps. One 1.5px ring at `--ring-gap`, one soft bloom behind it; the CSS gradients, blob layers and conic mini-orb are gone.
+  - U3 glow: the disc behind the orb became a `.screen-glow` layer (absolute, inset 0, `z-index: 0`, `blur(14px)`, `opacity: var(--glow-opacity)`) on all four screens; content sits at `z-index: 1`. History and Setup use the `--history` variant that moves the ray onto the search bar.
+  - U4 dust: 240 particles, 85% along the band from the top-right corner with a gaussian perpendicular spread and density falling off along it, 15% sparse over the right half, twinkle, up-right drift, 8 large faint dots; one canvas per screen (`createAtmosphere`), History/Setup keep to the top quarter, nothing in the band between the title and the controls.
+  - U5 cards: reply card gets the warm `rgba(190,120,200,0.22)` corner bloom over the white glass, dose rows 72px/18px with the violet tint, the summary button the violet gradient, one line of extra glass tokens.
+  - U6 knobs confirmed (see "Decisions").
+- Files touched: `public/index.html`, `public/css/{tokens,base,components,screens}.css`, `public/js/ui/{orb,dust}.js`, `public/js/app.js`, `public/js/screens/{home,history,setup}.js`, `docs/{TASKS,MEMORY}.md`.
+- Decisions (and why):
+  - `createOrb({ size })` keeps its original contract (`el`, `setState`, `getState`): home.js already builds the screens with it, so only the internals were replaced, and `size` now also selects the source resolution (140 → res 160, 104 → res 64, 14 → res 32 at 10 fps).
+  - The font stack lives in `--font-sans` in `tokens.css`, not `base.css`, because that variable is the single source of the family list (RULES.md §1: tokens only). `base.css` only adds the `:lang` leading.
+  - The old `.screen::before` ray duplicated the new glow and tinted the top-left, so `.screen` is now a plain black gradient: one light source per screen (`--glow-*` tokens).
+  - The 222° sweep still projects a faint haze into the top-left corner on a 390×844 box, so `.screen-glow` gets a left-side `mask-image` fade. This is the one addition to the supplied gradient block.
+  - Dust and glow are built together by `createAtmosphere(scope)` in `dust.js` so a screen owns exactly one canvas and one glow, and the router's cleanup stops its animation frame (no leak across route changes).
+  - `--glow-opacity`, `--orb-size`, `--ring-gap` are the CSS knobs; `ORB_FLOW_SPEED / ORB_RIM_STRENGTH / ORB_DARKNESS / ORB_STREAKS` and `DUST_COUNT / DUST_MAX_ALPHA / DUST_MAX_SIZE` are exported constants at the top of their files. State speeds, band geometry and the fade fractions are structural, not tuning knobs.
+- Bugs found / fixed: (a) the running-state status pill wrapped onto two lines — `.topbar__center` is `left: 50%`, which leaves only half the bar as shrink-to-fit width, fixed with `white-space: nowrap`. (b) The `top` dust scope drew every particle *below* the top quarter: `fadeAt` used one global fade start, so for the shorter scope `e0 > e1` inverted the smoothstep; each scope now carries its own `fadeFrom`.
+- Verified: `npm test` 37/37 · `npm start` on :3000, `/api/health` 200 · Hindi hero title measures 298px in Noto Sans Devanagari vs 316px in serif (so the serif fallback is gone) and `line-height` is 46px for hi/kn, 40px for en · orb 148px CSS / 296px backing, dark centre `rgb(14,9,42)`, cool top-left `rgb(44,54,97)`, warm bottom-right `rgb(92,36,137)`, animating frame to frame; running orb 100/200, reply-card logo 14/28 · ring `1.5px solid rgba(196,181,253,0.55)` at `inset: -12px` with both shadows, one ring only · glow absolute/inset 0/z 0/blur(14px)/3 layers, content above · dust 1856 lit pixels with 92% in the top-right and 0 below 55% on Voice Home, 1566 with 0 below 25% on Dose History · reply card tint layer present, dose cards 72px/18px, summary button 40px with the violet gradient, search field 44px/22px/`rgba(40,32,70,0.6)` · status pill one line (40px) · console clean (only my own `getImageData` readback warnings).
+- Not verified: no live microphone/TTS run, reduced-motion still frame not exercised, and the two remaining Phase 7 items (clean-clone, friend test) are still open.
+- Next: 7.3.2 — four demo scripts, then Phase 8.
 
 ### Log entry — 2026-11-29 00:20 IST (Phase 7.3.1 — confidence + intent line)
 - Done: the running screen now shows one compact line directly under the user transcript — `Heard · Speech 92% · Intent DOSE_TAKEN` — with the speech score rounded to an integer and the colour banded 80+/60–79/<60 against `--success` / `--warning` / `--error`. The line hides itself whenever `lastMeta` is null.
