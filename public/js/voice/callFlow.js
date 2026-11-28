@@ -17,6 +17,8 @@ import { stopDemoScript } from './demoScripts.js';
 export const MAX_TURNS = 8;
 
 const AUTO_LISTEN_AFTER_REPLY = true;
+const INBOUND_MAX_TURNS = 6;
+const INBOUND_COOLDOWN_MS = 350;
 const LINGER_MS = 2500;
 const ERROR_RESET_MS = 2000;
 
@@ -27,7 +29,9 @@ const session = { doseId: null, busy: false, epoch: 0 };
 let recognizer = null;
 let retryTimer = null;
 let lingerTimer = null;
+let cooldownTimer = null;
 let turnCount = 0;
+let inboundTurns = 0;
 
 const MIC_MESSAGES = {
   unsupported: 'This browser cannot listen. Type your reply instead.',
@@ -48,6 +52,13 @@ function clearLinger() {
   if (lingerTimer !== null) {
     window.clearTimeout(lingerTimer);
     lingerTimer = null;
+  }
+}
+
+function clearCooldown() {
+  if (cooldownTimer !== null) {
+    window.clearTimeout(cooldownTimer);
+    cooldownTimer = null;
   }
 }
 
@@ -133,10 +144,12 @@ function failCall(message) {
 
 function resetToIdle() {
   clearLinger();
+  clearCooldown();
   stopRecognizer();
   session.doseId = null;
   session.busy = false;
   turnCount = 0;
+  inboundTurns = 0;
   setState({
     callState: 'idle',
     transcript: '',
@@ -200,6 +213,7 @@ async function sendTurn(text, sttConfidence, silence) {
     if (epoch !== session.epoch) return; // cancelled or replaced mid-turn
     applyTurn(result, sttConfidence);
   } catch (err) {
+    if (epoch !== session.epoch) return;
     console.error('[callFlow] turn failed', err);
     failCall('The reminder service could not be reached.');
   }
@@ -207,6 +221,7 @@ async function sendTurn(text, sttConfidence, silence) {
 
 async function sendInbound(text, sttConfidence) {
   setState({ callState: 'thinking', transcript: text });
+  inboundTurns += 1;
   const epoch = session.epoch;
 
   try {
@@ -216,13 +231,19 @@ async function sendInbound(text, sttConfidence) {
     say(result.reply, () => {
       if (epoch !== session.epoch) return;
       const terminal = result.state === 'EMERGENCY' || result.state === 'STOPPED';
-      if (AUTO_LISTEN_AFTER_REPLY && !terminal && isSttSupported()) {
-        beginListening('inbound');
+      if (AUTO_LISTEN_AFTER_REPLY && !terminal && inboundTurns < INBOUND_MAX_TURNS && isSttSupported()) {
+        clearCooldown();
+        cooldownTimer = window.setTimeout(() => {
+          cooldownTimer = null;
+          if (epoch !== session.epoch) return;
+          beginListening('inbound');
+        }, INBOUND_COOLDOWN_MS);
         return;
       }
       finishCall(result);
     });
   } catch (err) {
+    if (epoch !== session.epoch) return;
     console.error('[callFlow] check-in failed', err);
     failCall('The reminder service could not be reached.');
   }
@@ -316,6 +337,7 @@ export async function startCheckIn() {
   session.epoch += 1;
   clearRetry();
   clearLinger();
+  clearCooldown();
   cancelSpeech();
 
   if (!isSttSupported()) {
@@ -325,6 +347,7 @@ export async function startCheckIn() {
 
   session.busy = true;
   session.doseId = null;
+  inboundTurns = 0;
   setState({
     callState: 'listening',
     transcript: '',
@@ -352,11 +375,13 @@ export async function sendText(rawText) {
   stopDemoScript();
   clearRetry();
   clearLinger();
+  clearCooldown();
   stopRecognizer();
   cancelSpeech();
   session.epoch += 1;
   session.busy = true;
   session.doseId = null;
+  inboundTurns = 0;
   setState({
     callState: 'thinking',
     transcript: text,
@@ -388,6 +413,12 @@ export function toggleMic() {
     beginListening('turn');
     return;
   }
+  if (session.busy && !session.doseId && state.callState === 'speaking') {
+    cancelSpeech();
+    clearCooldown();
+    beginListening('inbound');
+    return;
+  }
   startCheckIn();
 }
 
@@ -397,10 +428,12 @@ export function stop() {
   stopRecognizer();
   clearRetry();
   clearLinger();
+  clearCooldown();
   session.epoch += 1;
   session.doseId = null;
   session.busy = false;
   turnCount = 0;
+  inboundTurns = 0;
 
   setState({
     callState: 'idle',
