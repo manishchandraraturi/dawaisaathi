@@ -60,7 +60,7 @@ Storage: single file `data/db.json`, read into memory at boot, written atomicall
 | Field | Type | Notes |
 |---|---|---|
 | id | string | `alert_<ms>` |
-| type | enum | `MISSED_DOSE` \| `EMERGENCY` \| `STOCK_LOW` \| `STOP_REQUESTED` \| `UNCONFIRMED` |
+| type | enum | `MISSED_DOSE` \| `EMERGENCY` \| `STOCK_LOW` \| `STOP_REQUESTED` \| `UNCONFIRMED` \| `FAMILY_MESSAGE` \| `CALL_REQUEST` |
 | severity | enum | `high` \| `medium` \| `low` |
 | message | string | English text for family |
 | doseId | string\|null | FK → doseEvents.id |
@@ -78,7 +78,7 @@ Storage: single file `data/db.json`, read into memory at boot, written atomicall
 `medicines.id ← doseEvents.medicineId` · `doseEvents.id ← alerts.doseId` · one elder + one family contact (prototype).
 
 ## Severity mapping
-EMERGENCY→high · MISSED_DOSE→high · UNCONFIRMED→medium · STOCK_LOW→medium · STOP_REQUESTED→low.
+EMERGENCY→high · MISSED_DOSE→high · UNCONFIRMED→medium · STOCK_LOW→medium · CALL_REQUEST→medium · STOP_REQUESTED→low · FAMILY_MESSAGE→low.
 
 ## Sample data (seed.json)
 ```json
