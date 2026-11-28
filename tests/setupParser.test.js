@@ -142,3 +142,9 @@ test('Chrome STT dotted a.m. / p.m. parses to 08:00 and 21:00', () => {
   strictAssert.equal(result.medicines[0].time, '08:00');
   strictAssert.equal(result.medicines[1].time, '21:00');
 });
+
+test('Single medicine confirmText includes medicine name and 8:00 am', () => {
+  const result = parseSetupText('Papa takes BP tablet at 8 am. Hindi.');
+  assert.ok(result.confirmText.includes('BP Tablet'), 'confirmText should include medicine name');
+  assert.ok(result.confirmText.includes('8:00 am'), 'confirmText should include 8:00 am');
+});

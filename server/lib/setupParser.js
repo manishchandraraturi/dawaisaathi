@@ -283,7 +283,7 @@ function buildConfirmText(result) {
     }
   }
 
-  if (parts.length <= 2) {
+  if (parts.length <= 1) {
     if (result.elder && result.elder.name) {
       return `${result.elder.name}, ${languageCodeToName(result.elder.language)}, Correct?`;
     }
