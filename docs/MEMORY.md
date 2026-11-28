@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.3.1 confidence + intent line and the 7.2b UI fidelity pass done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,22 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 02:30 IST (Phase 7.2c — 3 targeted visual fixes vs refer.png)
+- Done: the last three differences against `refer.png`.
+  - (1) `.screen-glow` is no longer a wide purple wash: a warm corner source (`radial-gradient(36% 22% at 96% 2%, rgba(226,154,128,0.42) …)`) plus a focused ray tube — a 30px bar rotated 32° about its top centre at `96% 2%`, running the 225° diagonal and stopping at 36% height, which is the orb's upper right (measured end point 58% × 32%). `filter` went `blur(14px)` → `blur(16px)`, and the top-left mask is unchanged.
+  - (2) Orb ambient bloom `inset` −34px → **−52px**, `blur(2px)` → **`blur(18px)`**, background replaced by the 4-stop violet→plum→magenta ramp ending `transparent 82%` (no disc, no circle edge).
+  - (3) Mic particles: the 8 evenly spaced bright dots are now 20 hand-placed dots, 1–1.5px, `rgba(220,205,255,0.18…0.42)`, at irregular angles and 44–68px from the button centre; layer opacity 1 with the twinkle breathing 62% → 100% instead of 45% → 90%, so they read as dust, not a ring.
+- Files touched: `public/css/base.css`, `public/css/components.css`, `docs/{TASKS,MEMORY}.md`.
+- Decisions (and why):
+  - The tube lives in `.screen-glow::before` as a rotated bar: CSS cannot tilt a radial ellipse, and a `linear-gradient(225deg, …)` would have spanned the whole perpendicular band instead of staying narrow. The rotation is about the top centre, so the corner anchor is exact and only the far end moves.
+  - The supplied rgba values are used literally rather than `--glow-ray-*` / `--glow-sweep-*` / `--glow-core`: `tokens.css` was out of scope for this step. Those five tokens are now unreferenced in `base.css` — they can be pruned in a later token pass.
+  - The mic dots are styled on `.mic-sparkles` (the sibling layer inside `.mic-wrap` that actually paints them); `.mic-halo` stays the radiance itself, which the brief also wanted left as light rather than dots.
+  - `.screen-glow--history` keeps the warm source but drops it to `60% 16%` and shortens the tube to 24%, so Dose History's light still stops at the search bar with nothing behind the first list card.
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 · `npm start` already serving :3000 (`/api/health` 200, CSS served from disk) · browser at `#/`: console empty, glow `blur(16px)` z-index 0, tube `matrix(0.848, 0.530, −0.530, 0.848, −15, 0)` 30×274.75px from top 15.26px (end lands at 58% × 32%), bloom `inset −52px` / `blur(18px)` / new 4-stop gradient, 20 sparkle dots in the 140×140 box centred exactly on the mic (both centres 160,674).
+- Not verified: the look was checked by computed style and geometry, not by eye (no screenshot), and History/Setup were not re-probed beyond the shared `.screen-glow` rules.
+- Next: 7.3.2 — four demo scripts, then Phase 8.
 
 ### Log entry — 2026-11-29 01:40 IST (Phase 7.2b — UI fidelity pass vs refer.png)
 - Done: the six-point pass, one commit per point.

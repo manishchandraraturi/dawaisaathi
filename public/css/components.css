@@ -14,17 +14,18 @@
   flex: 0 0 auto;
 }
 
-/* Soft bloom behind the sphere — one radial gradient that fades out long before
+/* Soft bloom behind the sphere — one radial gradient that fades out well before
    its own edge, so there is no disc and no visible circle around the glow. */
 .orb-wrap::before {
   content: '';
   position: absolute;
-  inset: -34px;
+  inset: -52px;
   z-index: 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, var(--glow-violet), transparent 72%);
+  background: radial-gradient(closest-side, rgba(168, 128, 250, 0.34) 0%, rgba(139, 92, 246, 0.22) 45%,
+      rgba(190, 110, 175, 0.12) 65%, transparent 82%);
   opacity: 0.85;
-  filter: blur(2px);
+  filter: blur(18px);
   pointer-events: none;
   transition: opacity 400ms ease;
 }
@@ -178,24 +179,38 @@
   pointer-events: none;
 }
 
-/* Sparkle dots live only in the mic's halo band (50–68px from the centre, i.e.
-   the 140px box below) — the black space above the controls stays clean. */
+/* Faint star-dust around the mic glow: 20 single-pixel dots at irregular angles
+   and distances 44–68px from the button's centre (the 140px box below), so they
+   read as scattered dust rather than as a ring. The scatter is hand-placed, not
+   generated, and 1% of the box is 1.4px. */
 .mic-sparkles {
   position: absolute;
   width: 140px;
   height: 140px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 2%, var(--prism-white) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 70% 12%, var(--prism-tint) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 90% 28%, var(--violet-300) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 84% 78%, var(--prism-white) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 52% 97%, var(--violet-300) 0 1.1px, transparent 1.7px),
-    radial-gradient(circle at 12% 70%, var(--prism-tint) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 16% 26%, var(--prism-white) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 30% 10%, var(--violet-300) 0 1px, transparent 1.6px);
-  opacity: 0.75;
+  background: radial-gradient(circle at 55% 13%, rgba(220, 205, 255, 0.34) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 79% 17%, rgba(220, 205, 255, 0.22) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 80% 35%, rgba(220, 205, 255, 0.38) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 95% 57%, rgba(220, 205, 255, 0.19) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 83% 76%, rgba(220, 205, 255, 0.3) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 65% 82%, rgba(220, 205, 255, 0.26) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 57% 92%, rgba(220, 205, 255, 0.18) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 41% 81%, rgba(220, 205, 255, 0.4) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 24% 90%, rgba(220, 205, 255, 0.28) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 20% 73%, rgba(220, 205, 255, 0.21) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 10% 65%, rgba(220, 205, 255, 0.42) 0 1.5px, transparent 2.1px),
+    radial-gradient(circle at 17% 51%, rgba(220, 205, 255, 0.2) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 11% 38%, rgba(220, 205, 255, 0.33) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 13% 24%, rgba(220, 205, 255, 0.24) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 31% 25%, rgba(220, 205, 255, 0.19) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 34% 11%, rgba(220, 205, 255, 0.36) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 63% 17%, rgba(220, 205, 255, 0.23) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 90% 22%, rgba(220, 205, 255, 0.31) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 70% 78%, rgba(220, 205, 255, 0.39) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 44% 94%, rgba(220, 205, 255, 0.18) 0 1px, transparent 1.6px);
+  opacity: 1;
   pointer-events: none;
-  animation: sparkle-twinkle 4.5s ease-in-out infinite;
+  animation: sparkle-twinkle 5.5s ease-in-out infinite;
 }
 
 .mic {
@@ -226,10 +241,10 @@
 @keyframes sparkle-twinkle {
   0%,
   100% {
-    opacity: 0.45;
+    opacity: 0.62;
   }
   50% {
-    opacity: 0.9;
+    opacity: 1;
   }
 }
 
