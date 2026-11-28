@@ -14,6 +14,7 @@ import { createMicSparks } from '../ui/micSparks.js';
 import { api } from '../api.js';
 import { getState, setState, showToast, subscribe } from '../state.js';
 import * as callFlow from '../voice/callFlow.js';
+import { DEMO_SCRIPTS, runDemoScript, stopDemoScript } from '../voice/demoScripts.js';
 import { isSttSupported } from '../voice/stt.js';
 
 const LANGUAGE_LABELS = { 'hi-IN': 'हिन्दी', 'kn-IN': 'ಕನ್ನಡ', 'en-IN': 'English' };
@@ -70,7 +71,9 @@ function withAura(orb) {
 
 /**
  * Small glass menu anchored to a positioned element. Items close the menu and
- * run their action; an outside pointerdown closes it too.
+ * run their action; an outside pointerdown closes it too. An item carrying a
+ * `picker` list swaps the same menu for that list (the compact Demo-scripts
+ * chooser) and offers a way back, so no second surface is needed.
  */
 function attachMenu(anchor, items) {
   const menu = el('div', 'menu');
@@ -86,23 +89,41 @@ function attachMenu(anchor, items) {
     if (!menu.contains(event.target) && !anchor.contains(event.target)) close();
   }
 
-  for (const item of items) {
-    const entry = el('button', 'menu__item', item.label);
-    entry.type = 'button';
-    entry.setAttribute('role', 'menuitem');
-    if (item.checked) entry.setAttribute('aria-checked', 'true');
-    entry.addEventListener('click', () => {
-      close();
-      item.onSelect();
-    });
-    menu.append(entry);
+  function fill(entries, parent) {
+    menu.replaceChildren();
+
+    if (parent) {
+      const back = el('button', 'menu__item', '‹ Back');
+      back.type = 'button';
+      back.setAttribute('role', 'menuitem');
+      back.addEventListener('click', () => fill(parent));
+      menu.append(back);
+    }
+
+    for (const item of entries) {
+      const entry = el('button', 'menu__item', item.label);
+      entry.type = 'button';
+      entry.setAttribute('role', 'menuitem');
+      if (item.checked) entry.setAttribute('aria-checked', 'true');
+      entry.addEventListener('click', () => {
+        if (item.picker) {
+          fill(item.picker, entries);
+          return;
+        }
+        close();
+        item.onSelect();
+      });
+      menu.append(entry);
+    }
   }
 
+  fill(items);
   anchor.append(menu);
 
   return {
     toggle() {
       if (menu.hidden) {
+        fill(items); // reopen on the first level
         menu.hidden = false;
         document.addEventListener('pointerdown', onOutside);
       } else {
@@ -356,6 +377,14 @@ export function mount(outlet) {
     const menu = attachMenu(menuAnchor, [
       { label: 'History', onSelect: () => { window.location.hash = '#/history'; } },
       { label: 'Setup', onSelect: () => { window.location.hash = '#/setup'; } },
+      // 7.3.2: the four scripted flows, launched without a microphone.
+      {
+        label: 'Demo scripts',
+        picker: DEMO_SCRIPTS.map((script) => ({
+          label: script.label,
+          onSelect: () => runDemoScript(script.id)
+        }))
+      },
       { label: 'Reset demo', onSelect: resetDemo }
     ]);
     moreButton.setAttribute('aria-haspopup', 'menu');
@@ -574,6 +603,7 @@ export function mount(outlet) {
     window.clearTimeout(relayoutTimer);
     refs?.micSparks?.destroy();
     refs?.atmosphere?.stop();
+    stopDemoScript();
     // Leaving the screen (or the app) must never leave a call running.
     callFlow.stop();
   };

@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish complete (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes, 7.3.1 confidence + intent line, 7.3.2 four demo scripts); Phase 8 next
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,24 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 05:05 IST (Phase 7.3.2 — four one-tap demo scripts)
+- Done: judges can run every key flow without a microphone. `public/js/voice/demoScripts.js` exports `DEMO_SCRIPTS` (Normal yes, Noisy room, Hinglish, Emergency) and `runDemoScript(id)`, which navigates to `#/` if needed, calls the real `POST /api/call/start` with `lang: 'hi-IN'`, renders the greeting, then drives one real `POST /api/call/turn` per scripted line with a 1.2s pause (plus a 0.7s "listening" beat), writing `transcript`, `lastMeta: { sttConfidence, intent }`, `replyText` and `callState` so the confidence line, reply card and status pill update through the normal render path. A `Scripted demo · <label>` toast announces the run.
+  - Running screen: the `…` menu gained a **Demo scripts** item; `attachMenu` now fills the same glass surface from a `picker` list with a `‹ Back` entry instead of opening a second menu (no CSS change).
+  - Family Setup: the Demo controls card gained four `btn-ghost` buttons (`data-demo="<id>"`) inside a `.setup__actions` block, one tap each.
+  - Leaving Voice Home (`stopDemoScript()` in the screen's cleanup, before `callFlow.stop()`) cancels an in-flight script: a run token is bumped and each await returns at its next check.
+- Files touched: `public/js/voice/demoScripts.js` (new), `public/js/screens/home.js`, `public/js/screens/setup.js`, `docs/{TASKS,MEMORY}.md` — 141 new lines across the three code files.
+- Decisions (and why):
+  - The scripts own their own call session instead of going through `callFlow`: its `session.doseId` is module-private and its turn path is bound to live STT/TTS, while the brief requires no shortcuts through the API but no microphone either. Writing the same state keys means the UI still renders through the real screens.
+  - The script language is fixed to `hi-IN` for the API calls only; the UI language is left as the user set it, because silently changing a saved preference is outside this step.
+  - Between turns the state walks listening (empty transcript) → thinking (the scripted words) → speaking (server reply), so the three beats read like a live call rather than a jump cut.
+  - The final state is left on screen instead of `callFlow`'s 2.5s reset: a judge needs to be able to read TAKEN / the emergency reply after the last turn.
+  - The picker swaps menu contents rather than nesting a second `.menu`: the step may not touch CSS, so the existing `.menu__item` rows are the whole picker.
+  - `Scripted demo` is shown as a toast at start (auto-hides in 2.5s) rather than a persistent badge: a badge would need a new state key in `state.js` or new CSS, both outside the three allowed files.
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 (exit 0) · `docker compose up --build -d` — image rebuilt, container `dawaisaathi-app-1` Up on `0.0.0.0:3000`, `/api/health` 200, `/js/voice/demoScripts.js` served with all four ids, logs only `[server] listening on 3000`, browser console empty · all four scripts driven through the Setup buttons against the container: Normal yes → `call__meta--success` "Heard · Speech 92% · Intent DOSE_TAKEN" + "बहुत अच्छा। धन्यवाद।" and dose `taken`; Noisy room → first turn `call__meta--error` "Speech 40%" with the "आवाज़ साफ़ नहीं…" reprompt, then `call__meta--success` "Speech 90% · Intent DOSE_TAKEN" with transcript `haan le li`; Hinglish → `--success` "Speech 90% · Intent DOSE_TAKEN"; Emergency → `--error` "Heard · Speech 30% · Intent UNWELL", `EMERGENCY:open` alert returned by `/api/alerts`, and the card reads "Papa said they feel unwell: \"chakkar aa raha hai\". Please call now. Just Now Acknowledge" on Dose History.
+- Not verified: TTS and the word-by-word highlight were not exercised (the scripts write state rather than speak, by design — no microphone needed); no painted screenshot, because this browser tab never runs rendering steps.
+- Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
 
 ### Log entry — 2026-11-29 04:10 IST (Phase 7.2c rev — orb aura, ray/orb sparkles, mic spark canvas)
 - Done: the three looks the earlier 7.2c pass approximated are now correct.

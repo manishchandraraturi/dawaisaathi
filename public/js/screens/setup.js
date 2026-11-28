@@ -7,6 +7,7 @@ import { icon } from '../ui/icons.js';
 import { createAtmosphere } from '../ui/dust.js';
 import { api } from '../api.js';
 import { setState, showToast } from '../state.js';
+import { DEMO_SCRIPTS, runDemoScript } from '../voice/demoScripts.js';
 
 const LANGUAGES = [
   { value: 'hi-IN', label: 'हिन्दी (Hindi)' },
@@ -128,6 +129,18 @@ export function mount(outlet) {
   resetButton.addEventListener('click', resetDemo);
 
   demoCard.append(demoRow, retryHint, resetButton);
+
+  // 7.3.2 — one tap per flow, for judges testing without a microphone.
+  const scriptBlock = el('div', 'setup__actions');
+  scriptBlock.append(el('p', 'setting-row__title', 'Demo scripts'));
+  for (const script of DEMO_SCRIPTS) {
+    const button = el('button', 'btn-ghost', script.label);
+    button.type = 'button';
+    button.dataset.demo = script.id;
+    button.addEventListener('click', () => runDemoScript(script.id));
+    scriptBlock.append(button);
+  }
+  demoCard.append(scriptBlock);
 
   // --- integrations card ----------------------------------------------
   const integrationCard = card('Integrations');
