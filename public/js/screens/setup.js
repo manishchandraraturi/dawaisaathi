@@ -1,6 +1,5 @@
-/*
- * setup.js — Family Setup (#/) wired to GET/PUT /api/profile, POST
- * /api/demo/reset and GET /api/health (DESIGN.md §7.4).
+/* 
+ * setup.js — Family Setup (#/) wired to GET/PUT /api/profile, POST /api/demo/reset and GET /api/health (DESIGN.md §7.4). 
  */
 
 import { icon } from '../ui/icons.js';
@@ -8,6 +7,8 @@ import { createAtmosphere } from '../ui/dust.js';
 import { api } from '../api.js';
 import { setState, showToast } from '../state.js';
 import { DEMO_SCRIPTS, runDemoScript } from '../voice/demoScripts.js';
+import { listenOnce } from '../voice/stt.js';
+import { speak, cancel as cancelTTS } from '../voice/tts.js';
 
 const LANGUAGES = [
   { value: 'hi-IN', label: 'हिन्दी (Hindi)' },
@@ -68,7 +69,12 @@ export function mount(outlet) {
 
   top.append(backButton, title, el('div', 'topbar__spacer'));
 
-  // --- elder card ------------------------------------------------------
+  // --- speak setup button ------------------------------------------------
+  const speakButton = el('button', 'btn-ghost', 'Speak setup');
+  speakButton.type = 'button';
+  speakButton.addEventListener('click', handleSpeakSetup);
+
+  // --- elder card --------------------------------------------------------
   const elderCard = card('Elder');
   const elderName = textInput('', 'Name spoken in reminders', 'Elder name');
   const languageSelect = el('select', 'field__select');
@@ -80,7 +86,7 @@ export function mount(outlet) {
   }
   elderCard.append(field('Name', elderName), field('Language', languageSelect));
 
-  // --- family card -----------------------------------------------------
+  // --- family card -------------------------------------------------------
   const familyCard = card('Family contact');
   const familyName = textInput('', 'Family member name', 'Family member name');
   const familyRelation = textInput('', 'e.g. son', 'Relation');
@@ -142,7 +148,7 @@ export function mount(outlet) {
   }
   demoCard.append(scriptBlock);
 
-  // --- integrations card ----------------------------------------------
+  // --- integrations card -----------------------------------------------
   const integrationCard = card('Integrations');
   const integrationRow = el('div', 'integration-row');
   integrationCard.append(integrationRow);
@@ -263,7 +269,7 @@ export function mount(outlet) {
     }
   }
 
-  // --- actions ---------------------------------------------------------
+  // --- save ------------------------------------------------------------
   async function save() {
     saveButton.disabled = true;
     const payload = {
@@ -301,6 +307,154 @@ export function mount(outlet) {
     }
   }
 
+  // --- speak setup -----------------------------------------------------
+  async function handleSpeakSetup() {
+    // Step 1: Listen for one utterance using STT
+    const sttResult = await new Promise((resolve) => {
+      listenOnce({
+        lang: 'en-IN',
+        onStart: () => {
+          // recognition started
+        },
+        onInterim: (text) => {
+          // update nothing during recognition
+        },
+        onFinal: (result) => {
+          resolve(result.text || '');
+        },
+        onSilence: () => {
+          resolve('');
+        },
+        onError: (code) => {
+          // unsupported or permission denied
+          resolve('');
+        }
+      });
+    });
+
+    // If STT returned empty (unsupported, denied, or no speech), show toast and stop
+    if (!sttResult || sttResult.trim().length === 0) {
+      showToast('No speech heard. Please try again.', 'error');
+      return;
+    }
+
+    // Step 2: Send transcript to POST /api/setup/parse
+    let parseResult = null;
+    try {
+      const parseResp = await fetch('/api/setup/parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: sttResult.trim() })
+      });
+      if (!parseResp.ok) {
+        const errBody = await parseResp.json().catch(() => ({}));
+        throw new Error(errBody?.error?.message || `HTTP ${parseResp.status}`);
+      }
+      parseResult = await parseResp.json();
+    } catch (err) {
+      console.error('[setup] parse request failed', err);
+      showToast('Could not parse setup text.', 'error');
+      return;
+    }
+
+    // Step 3: Display confirmation block
+    // Hide any existing confirmation block first
+    if (confirmationBlock) {
+      confirmationBlock.remove();
+      confirmationBlock = null;
+    }
+
+    confirmationText = parseResult.confirmText || '';
+
+    confirmationBlock = el('div', 'confirmation-dialog');
+    confirmationBlock.textContent = ''; // zero innerHTML
+
+    // confirmationText line
+    const confirmLine = el('p', 'confirmation-text');
+    confirmLine.textContent = confirmationText;
+    confirmationBlock.append(confirmLine);
+
+    // Yes, save button
+    const yesButton = el('button', 'btn-primary', 'Yes, save');
+    yesButton.type = 'button';
+    yesButton.addEventListener('click', async () => {
+      // Merge parsed elder + medicines into profile and save via PUT /api/profile
+      const elderNameVal = parseResult.elder?.name || elderName.value.trim() || 'Papa';
+      const languageVal = parseResult.elder?.language || languageSelect.value || 'hi-IN';
+
+      // Build medicines array from parsed result
+      const meds = (parseResult.medicines || []).map((med) => ({
+        name: med.name || '',
+        time: med.time || '08:00',
+        instructions: med.instructions || ''
+      }));
+
+      // If no medicines parsed, keep existing
+      const finalMeds = meds.length > 0 ? meds : medicines;
+
+      // Build profile payload
+      const payload = {
+        profile: {
+          elder: { name: elderNameVal, language: languageVal },
+          family: { name: familyName.value.trim(), relation: familyRelation.value.trim() }
+        },
+        medicines: finalMeds,
+        settings: { demoMode: demoInput.checked }
+      };
+
+      try {
+        const data = await api.updateProfile(payload);
+        setState({
+          profile: data.profile,
+          medicines: data.medicines,
+          settings: data.settings,
+          lang: data.profile.elder.language
+        });
+        document.documentElement.lang = data.profile.elder.language;
+        fillForm(data);
+        showToast('Saved.');
+        // Hide confirmation block
+        if (confirmationBlock) {
+          confirmationBlock.remove();
+          confirmationBlock = null;
+        }
+      } catch (err) {
+        console.error('[setup] profile save failed', err);
+        showToast(err.message || 'Could not save profile.', 'error');
+      }
+    });
+    confirmationBlock.append(yesButton);
+
+    // No, discard button
+    const noButton = el('button', 'btn-ghost', 'No, discard');
+    noButton.type = 'button';
+    noButton.addEventListener('click', () => {
+      // Hide confirmation block and cancel TTS
+      if (confirmationBlock) {
+        confirmationBlock.remove();
+        confirmationBlock = null;
+      }
+      // Cancel any speaking TTS
+      cancelTTS();
+    });
+    confirmationBlock.append(noButton);
+
+    // Speak confirmText aloud in en-IN using tts.js
+    speak(confirmationText, {
+      lang: 'en-IN',
+      onEnd: () => {
+        // TTS finished, block stays visible for user to read
+      }
+    });
+
+    // Insert confirmation block after the top bar, before the elder card
+    const topElement = document.querySelector('.topbar');
+    if (topElement && !confirmationBlock.parentNode) {
+      topElement.parentNode.insertBefore(confirmationBlock, topElement.nextSibling);
+    }
+  }
+
+  // --- reset demo ------------------------------------------------------
   async function resetDemo() {
     resetButton.disabled = true;
     try {
@@ -315,6 +469,7 @@ export function mount(outlet) {
     }
   }
 
+  // --- initialise ------------------------------------------------------
   outlet.replaceChildren(root);
   load();
 

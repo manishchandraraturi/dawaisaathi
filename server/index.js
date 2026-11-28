@@ -89,6 +89,7 @@ app.use('/api/doses', doseRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/demo', demoRoutes);
 app.use('/api/call', callRoutes);
+app.use('/api/setup', require('./routes/setup'));
 
 // Unknown API paths get JSON, never the HTML shell.
 app.use('/api', (req, res) => {

@@ -105,6 +105,8 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [x] (7.2c rev) Aura + ray/orb sparkles + mic spark canvas — `.orb-aura` haze (2.7× orb, blur 10px, leans 4% into the ray; ray end stop now `rgba(122,58,180,0.30)`), 150 ray + 70 orb-halo pinpoints with a 20% glow sprite and no drift, and 34 canvas sparks around the mic replacing the `.mic-sparkles` dot ring
 - [ ] Friend test: someone else clones and runs
 - [x] **7.4** Docs sync: WRONG_PERSON intent in API.md/RULES.md, Tamil/Telugu yes-no keywords, /api rate limiter (60 req/min/IP), CHANGELOG entry, 44/44 tests passing, Docker rebuild
+[x] **7.5.1** voice-setup parser: parseSetupText and tests completed/
+[ ] **7.5.2** Voice Setup route, UI & wrap-up/
 **Done when:** TESTING.md final checklist 100% ticked.
 
 ## Phase 8 — Submission Package

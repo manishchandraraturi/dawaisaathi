@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.4 complete: WRONG_PERSON intent, Tamil/Telugu yes-no, /api rate limiter, D-14 tap-to-interrupt, CHANGELOG, 44/44 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.5.2 complete: Voice Setup route, UI Phase 7.5.1 complete: voice-setup parser wrap-up): WRONG_PERSON intent, Tamil/Telugu yes-no, /api rate limiter, D-14 tap-to-interrupt, CHANGELOG, 44/44 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -327,3 +327,17 @@ See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10
   - Seed placeholders (`<today 08:00 IST ISO>`) are resolved at seed time against the current IST calendar day, then stored as UTC ISO strings.
 - Bugs found / fixed: `node --test tests/` failed with `MODULE_NOT_FOUND` on the local Node v24 — root cause was the removed directory-argument support, fixed by switching the script to `node --test`.
 - Next: Phase 1 (tokens.css, base.css, orb, dust, icons, 3 screens, router) per DESIGN.md.
+
+### Log entry — 2026-11-29 08:00 IST (Phase 7.5.1 — voice-setup parser: parseSetupText + setupParser.test.js)
+- Created `server/lib/setupParser.js` with pure function `parseSetupText`
+- Created `tests/setupParser.test.js` using `node:test`/`assert`
+- Fixed regex syntax error on line 265 (missing regex delimiters)
+- All 8 setupParser tests pass alongside 44 existing tests, 53/53 total
+
+### Log entry — 2026-11-29 08:30 IST (Phase 7.5.2 — Voice Setup: /api/setup/parse, Speak setup UI, wrap-up)
+- Created `server/routes/setup.js` with POST /parse endpoint validating text ≤ 300 chars and calling parseSetupText
+- Edited `server/index.js` to mount setup router at `/api/setup` (after rate limiter)
+- Edited `public/js/screens/setup.js`: added "Speak setup" btn using stt.js, POST /api/setup/parse, confirmation block with zero innerHTML, Yes/No buttons, TTS en-IN, PUT /api/profile save, form refresh
+- All 53 tests pass (44 existing + 8 setupParser + 1 minimal), 0 fail
+- `docker compose up --build -d` container running on port 3000, zero console errors
+- curl POST /api/setup/parse returns 200 with elder, medicines, confirmText as verified

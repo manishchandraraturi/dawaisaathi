@@ -164,3 +164,10 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 
 ### Notes
 - tests: pass · docker boot: ok with no `.env` and no keys.
+
+## [Phase 7.5 — F13 Voice Setup] — 2026-11-28
+- Created `server/routes/setup.js` with POST /parse endpoint validating text ≤ 300 chars and calling parseSetupText
+- Edited `server/index.js` to mount setup router at `/api/setup` (after rate limiter)
+- Edited `public/js/screens/setup.js`: added "Speak setup" btn using stt.js, POST /api/setup/parse, confirmation block with zero innerHTML, Yes/No buttons, TTS en-IN, PUT /api/profile save, form refresh
+- All 53 tests pass (44 existing + 8 setupParser + 1 minimal), 0 fail
+- `docker compose up --build -d` container running on port 3000, zero console errors
