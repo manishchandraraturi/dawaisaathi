@@ -209,6 +209,12 @@ const RULES = [
       'next medicine',
       'ಮುಂದಿನ ಮಾತ್ರೆ',
       'mundina matre'
+    ],
+    allWords: [
+      ['अगली', 'दवा'],
+      ['अगली', 'गोली'],
+      ['next', 'tablet'],
+      ['next', 'medicine']
     ]
   },
   {
@@ -268,6 +274,14 @@ const RULES = [
       'ನಿಮ್ಮ ಹೆಸರೇನು',
       'ನಿನ್ನ ಹೆಸರೇನು',
       'ನೀನು ಯಾರು'
+    ],
+    allWords: [
+      ['नाम', 'तुम्हारा'],
+      ['नाम', 'आपका'],
+      ['naam', 'tumhara'],
+      ['naam', 'aapka'],
+      ['your', 'name'],
+      ['ನಿಮ್ಮ', 'ಹೆಸರು']
     ]
   },
   {
@@ -277,6 +291,12 @@ const RULES = [
       'mera naam kya',
       'what is my name',
       'ನನ್ನ ಹೆಸರೇನು'
+    ],
+    allWords: [
+      ['मेरा', 'नाम'],
+      ['naam', 'mera'],
+      ['my', 'name'],
+      ['ನನ್ನ', 'ಹೆಸರು']
     ]
   },
   {
@@ -288,6 +308,10 @@ const RULES = [
       'time kya',
       'what time',
       'ಎಷ್ಟು ಗಂಟೆ'
+    ],
+    allWords: [
+      ['कितने', 'बजे'],
+      ['what', 'time']
     ]
   },
   {
@@ -431,7 +455,10 @@ function normalise(text) {
 
 const NORMALISED_RULES = RULES.map((rule) => ({
   intent: rule.intent,
-  phrases: rule.phrases.map((phrase) => ({ raw: phrase, norm: normalise(phrase) })).filter((p) => p.norm)
+  phrases: rule.phrases.map((phrase) => ({ raw: phrase, norm: normalise(phrase) })).filter((p) => p.norm),
+  allWords: (rule.allWords || [])
+    .map((words) => words.flatMap((w) => normalise(w).split(' ').filter(Boolean)))
+    .filter((words) => words.length > 0)
 }));
 const NORMALISED_NEGATORS = NEGATORS.map((word) => normalise(word));
 const NORMALISED_TAKEN_WORDS = TAKEN_WORDS.map((word) => normalise(word));
@@ -454,6 +481,10 @@ function containsSequence(tokens, phraseTokens) {
     if (matches) return true;
   }
   return false;
+}
+
+function containsAllWords(tokens, words) {
+  return words.length > 0 && words.every((word) => tokens.includes(word));
 }
 
 function isNegatedTaken(tokens) {
@@ -489,6 +520,15 @@ function classifyAll(text, lang) {
       }
       if (!match && containsSequence(tokens, phrase.norm.split(' '))) {
         match = { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: phrase.raw, lang };
+      }
+    }
+
+    if (!match) {
+      for (const words of rule.allWords) {
+        if (containsAllWords(tokens, words)) {
+          match = { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: words.join(' '), lang };
+          break;
+        }
       }
     }
 

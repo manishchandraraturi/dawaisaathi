@@ -190,3 +190,10 @@ test('Phase 7.9b polish: speech normalization, names, medical questions, taken +
   assert.ok(combo.includes('DOSE_TAKEN'), 'combo includes DOSE_TAKEN');
   assert.ok(combo.includes('TODAY_STATUS'), 'combo includes TODAY_STATUS');
 });
+
+test('all-words rules match regardless of word order', () => {
+  assert.strictEqual(classify('नाम क्या है तुम्हारा', 'hi-IN').intent, 'WHO_ARE_YOU');
+  assert.strictEqual(classify('क्या है मेरा नाम', 'hi-IN').intent, 'YOUR_NAME');
+  assert.strictEqual(classify('कब है अगली गोली', 'hi-IN').intent, 'NEXT_TABLET');
+  assert.strictEqual(classify('what is the time', 'en-IN').intent, 'TIME_NOW');
+});

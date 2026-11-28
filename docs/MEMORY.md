@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.9b Companion Polish F1–F6 complete: `formatSpokenTime`, `askAgain`, `DOSE_TAKEN` + side question, assistant name queries, wider `MEDICAL_QUESTION`, Indic speech normalization; 61/61 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.9b + all-words intent matching complete; 62/62 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 — Family Side (F5–F8 + F13 Voice Setup + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + clean-clone + line count; friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,10 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 20:55 IST (Phase 7.9b — all-words rules in intent.js)
+- Done: added `allWords` (order-independent whole-word matching after `normalise()`) in `server/lib/intent.js` for `WHO_ARE_YOU`, `YOUR_NAME`, `NEXT_TABLET`, and `TIME_NOW`, plus unit tests in `tests/intent.test.js` (`"नाम क्या है तुम्हारा"`, `"क्या है मेरा नाम"`, `"कब है अगली गोली"`, `"what is the time"`).
+- Verified: `npm test` → 62/62 pass.
 
 ### Log entry — 2026-11-28 20:35 IST (Phase 7.9b — Companion Polish F1–F6)
 - Done:
