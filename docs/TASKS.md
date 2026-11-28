@@ -101,6 +101,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [x] (7.2c) Three targeted visual fixes vs `refer.png` — warm→plum ray tube on `.screen-glow` (30px bar, 32° rotation, blur 16px), stronger orb ambient bloom (inset −52px, blur 18px), 20 faint random mic sparkles (1–1.5px, 0.18–0.42 alpha, 44–68px)
 - [x] (7.2d) Ray-to-orb connection + mic polish — 96px/48%/34° ray tube with its own 26px blur and a 4-stop warm→plum→violet ramp (end lands inside the orb bloom, no dark gap), bloom `inset −64px`/`blur 22px`, mic glow tightened to 18px/36px with a 7px white-lavender ring + 6px lavender inset ring + violet core, and 20 sparkles orbiting at 28s inside a clipped 136px circle
 - [x] (7.2e) Mic sparkles no longer spin — `mic-sparkle-orbit` removed; 20 dots split into `.mic-sparkles` (`mic-drift-a`, 14s) and `.mic-sparkles::before` (`mic-drift-b`, 19s, −5s delay), each drifting on 3px non-circular translate paths with its own opacity twinkle, frozen under reduced motion
+- [x] (7.2c rev) Aura + ray/orb sparkles + mic spark canvas — `.orb-aura` haze (2.7× orb, blur 10px, leans 4% into the ray; ray end stop now `rgba(122,58,180,0.30)`), 150 ray + 70 orb-halo pinpoints with a 20% glow sprite and no drift, and 34 canvas sparks around the mic replacing the `.mic-sparkles` dot ring
 - [ ] Friend test: someone else clones and runs
 **Done when:** TESTING.md final checklist 100% ticked.
 

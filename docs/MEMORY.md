@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c/7.2d/7.2e UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,27 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 04:10 IST (Phase 7.2c rev — orb aura, ray/orb sparkles, mic spark canvas)
+- Done: the three looks the earlier 7.2c pass approximated are now correct.
+  - (G1) `.orb-aura` sits behind the sphere inside the orb wrapper: `2.7 × --orb-size` (399.6px on Voice Home), `blur(10px)`, centre offset `translate(-46%, -54%)` (16px right / 16px up), two radial gradients in the ray's purple, `opacity: min(1, var(--aura-opacity))`, and `--aura-opacity: 1.15` while listening/speaking over a 0.4s transition. `.screen-glow::before`'s ramp now ends `rgba(122,58,180,0.30) 84%` before fading, so ray and haze overlap.
+  - (G2) `dust.js` places every sparkle from the orb's measured box: 150 along the corner beam (`t = rand^1.6 × 1.05`, gaussian spread `(0.05…0.15) × width`), 70 in a halo at `R + 6 + |g| × 0.9R` with acceptance `0.45 + 0.55 cos(angle − corner)`, all rejected inside `R + 6` and below `cy + 1.5R`. Bright pinpoints (0.6–1.8px diameter, alpha 0.5–1, 12% pink), 20% with one pre-rendered 24px glow sprite at 4× under `lighter`. Twinkle `0.55 + 0.45 sin`, ±0.4px wobble, no drift, no wrap. History/Setup: ray only, aimed at the search bar, `y ≤ 28%`. `startDust` now returns `relayout()`, surfaced as `createAtmosphere().relayout` and called by `home.js` when the idle↔call mode changes (again after 350ms).
+  - (G3) the `.mic-sparkles` CSS dot layer, `mic-drift-a/b`, its reduced-motion block and the `<span>` in `home.js` are deleted; `public/js/ui/micSparks.js` draws 34 sprites with a random walk + random kicks, speed cap `0.7k`, soft walls at 52/94px, per-spark twinkle and `STATE_SPEED` by call state. Canvas `.mic-sparks` is 240px, absolutely centred, `pointer-events: none`, `z-index: 0`; `.mic` became `z-index: 1`.
+  - (G4) knobs are the only tuning values: CSS `--aura-scale` / `--aura-opacity`, dust `DUST_RAY_COUNT` / `DUST_ORB_COUNT` / `DUST_MAX_ALPHA` / `DUST_MAX_SIZE`, mic `MIC_SPARK_COUNT` / `MIC_SPARK_SPEED` / `MIC_SPARK_MAX_ALPHA`.
+- Files touched: `public/css/{components,base}.css`, `public/js/screens/home.js`, `public/js/ui/{dust,micSparks}.js`, `docs/{TASKS,MEMORY}.md`.
+- Decisions (and why):
+  - The aura is an element created in `home.js` (`withAura`) rather than in `orb.js`, which this pass forbids touching; the wrapper is its only correct parent, so the two full-size orbs get it there and the 14px reply-card mark does not.
+  - The old `.orb-wrap::before` bloom was removed: two stacked hazes doubled the density near the sphere, and the brief's paint order (glow 0 < aura 1 < canvas 2 < ring 3) allows exactly one layer between the screen and the sphere. `.orb` moved to `z-index: 2` and `.orb-ring` to `3`.
+  - `opacity` clamps at 1, so `--aura-opacity: 1.15` would have been silently swallowed; the same knob now feeds `brightness()` as well, which is what makes the listening state visibly brighter.
+  - The halo's gaussian tail is capped at `1.5 × spread`: uncapped, `|g| = 3` puts a spark 280px from the centre (−47px on screen), i.e. exactly the stray dots in empty black that the brief forbids.
+  - Halo dots left of the orb centre are intended (acceptance is still 0.45 on the dark side) — they sit inside the aura, never in the empty left half.
+  - `DUST_COUNT` is kept as an export even though placement no longer uses it, so the module's published surface does not shrink.
+  - Mic sparks pick `STATE_SPEED[state]` in `setState`, the same state names the orb receives, and the instance is destroyed on every shell rebuild as well as on unmount, because the canvas would otherwise keep a frame loop after being detached.
+  - Reduced motion draws one mic frame directly instead of scheduling then cancelling a frame (same still image, no dangling id); the dust keeps its existing one-shot paint.
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 (exit 0) · served CSS/JS read back from :3000 · browser DOM at `#/`: `.orb-aura` 399.6px, centre (211,228) vs orb (195,244) = +16/+16, `blur(10px)`, z-order 1/2/3, `--aura-opacity` 1.15 under `orb-wrap--listening`, ray ramp ending `rgba(122,58,180,0.3) 84%`; `.mic-sparks` backing 480×480 / CSS 240×240, centres identical to the mic (632,779), `pointer-events: none`, `matrix(1,0,0,1,-120,-120)`, no `.mic-sparkles` node and no `mic-drift-a` rule left, controls row unchanged at 98px · headless run of the real modules (Node, stubbed DOM): dust paints 220/220 sparkles, 0 inside the orb disc, 0 below `cy+1.5R`, top scope `maxY 192` with nothing left of centre, and mic sparks draw 34 sprites per frame at radii 51.1–93.2 with irregular angle deltas (sd 0.0019 rad, 19 distinct steps over 240 frames), `setState('listening')` accepted.
+- Not verified: no rendered screenshot — this browser tab never runs rendering steps (`ResizeObserver`/`requestAnimationFrame` do not fire, so the dust canvas stays at the default 300×150 and nothing paints), so the aura's look, the twinkle and the drift were checked as geometry and maths, not by eye; the reduced-motion still frames were not exercised in a browser; History/Setup were not re-shot.
+- Next: 7.3.2 — four demo scripts, then Phase 8.
 
 ### Log entry — 2026-11-29 03:25 IST (Phase 7.2e — slow organic drift for mic sparkles, no circular spin)
 - Done: the mic sparkle field no longer rotates. `@keyframes mic-sparkle-orbit` and the layer's `rotate()` are gone, and the 20 dots are split into two layers that drift on tiny non-circular paths right around the button.
