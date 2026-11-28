@@ -87,11 +87,11 @@ function normalizeTimeToHour(text) {
     }
   }
 
-  // 12-hour with "am"/"pm" (space-separated, e.g. "8 am", "9 pm")
-  const exp12 = t.match(/^(\d{1,2})\s*(am|pm)$/);
+  // 12-hour with "am"/"pm" / "a.m."/"p.m." (optional spaces/dots)
+  const exp12 = t.match(/^(\d{1,2})\s*(a\.?\s*m\.?|p\.?\s*m\.?)$/);
   if (exp12) {
     let h = parseInt(exp12[1], 10);
-    const pm = exp12[2] === 'pm';
+    const pm = exp12[2].startsWith('p');
     if (h >= 1 && h <= 12) {
       if (pm) {
         if (h === 12) return '12:00';
@@ -103,12 +103,12 @@ function normalizeTimeToHour(text) {
     }
   }
 
-  // "8:30 pm" style
-  const exp12v2 = t.match(/^(\d{1,2}):(\d{1,2})\s*(am|pm)$/);
+  // "8:30 pm" / "8:30 p.m." style
+  const exp12v2 = t.match(/^(\d{1,2}):(\d{1,2})\s*(a\.?\s*m\.?|p\.?\s*m\.?)$/);
   if (exp12v2) {
     let h = parseInt(exp12v2[1], 10);
     let m = parseInt(exp12v2[2], 10);
-    const pm = exp12v2[3] === 'pm';
+    const pm = exp12v2[3].startsWith('p');
     if (h >= 1 && h <= 12) {
       if (pm) {
         if (h === 12) return '12:00';
@@ -159,15 +159,15 @@ function parseMedicineChunk(rawChunk) {
   // Remove a leading "at" keyword so the remaining time number can be found
   const withoutAt = chunk.replace(/\bat\b/gi, '').trim();
 
-  // Search for "number am/pm" or "number:number am/pm" anywhere in the chunk
-  const timeMatch = withoutAt.match(/\b(\d{1,2}):?\d?\s*(am|pm)\b/gi);
+  // Search for "number am/pm" or "number:number a.m./p.m." anywhere in the chunk
+  const timeMatch = withoutAt.match(/\b(\d{1,2}):?\d{0,2}\s*(a\.?\s*m\.?|p\.?\s*m\.?)(?!\w)/gi);
   if (timeMatch) {
     // Use the first time match found
     const raw = timeMatch[0];
-    const m = raw.match(/(\d{1,2}):?\d?\s*(am|pm)/i);
+    const m = raw.match(/(\d{1,2}):?\d{0,2}\s*(a\.?\s*m\.?|p\.?\s*m\.?)/i);
     if (m) {
       const h = parseInt(m[1], 10);
-      const pm = m[2].toLowerCase() === 'pm';
+      const pm = m[2].toLowerCase().startsWith('p');
       if (h >= 1 && h <= 12) {
         if (pm && h !== 12) time = `${(h + 12).toString().padStart(2, '0')}:00`;
         else if (!pm && h === 12) time = '00:00';
@@ -200,9 +200,9 @@ function parseMedicineChunk(rawChunk) {
   //    marker and the instruction phrase. Strip time-related words/phrases.
   // Strip leading "takes" / "take" from medicine name
   let name = withoutAt.replace(/\b(takes|take)\s/gi, '').trim();
-  // Remove time patterns like "8 am", "9 pm", "at 8 am", "8:30 pm"
-  name = name.replace(/\b\d{1,2}:\d{1,2}\s*(am|pm)?/gi, '');
-  name = name.replace(/\b\d{1,2}\s*(am|pm)\b/gi, '');
+  // Remove time patterns like "8 am", "9 p.m.", "at 8 a.m.", "8:30 pm"
+  name = name.replace(/\b\d{1,2}:\d{1,2}\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)?(?!\w)/gi, '');
+  name = name.replace(/\b\d{1,2}\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)(?!\w)/gi, '');
   name = name.replace(/\bat\b/gi, '');
   // Remove trailing "after" / "at" / "before" from medicine name
   name = name.replace(/\b(after|at|before)\b/gi, '').trim();

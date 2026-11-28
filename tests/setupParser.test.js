@@ -133,3 +133,11 @@ runTest(
     ]
   }
 );
+
+test('Chrome STT dotted a.m. / p.m. parses to 08:00 and 21:00', () => {
+  const strictAssert = require('node:assert/strict');
+  const result = parseSetupText('Papa takes BP tablet at 8 a.m. and sugar tablet after dinner at 9 p.m. Hindi.');
+  strictAssert.equal(result.medicines.length, 2);
+  strictAssert.equal(result.medicines[0].time, '08:00');
+  strictAssert.equal(result.medicines[1].time, '21:00');
+});

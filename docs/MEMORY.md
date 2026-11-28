@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.6.2 complete: Speak setup button + confirmation UI rendered on `#/setup`, med Time column widened; 52/52 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.6.3 complete: dotted `a.m.`/`p.m.` support in `setupParser.js`; 53/53 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,12 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 18:55 IST (Phase 7.6.3 — handle a.m./p.m. with dots from Chrome STT)
+- Done: updated 12-hour time regexes in `server/lib/setupParser.js` (`(a\.?\s*m\.?|p\.?\s*m\.?)` with `(?!\w)` boundary and `.startsWith('p')`) to handle `am`, `pm`, `a.m.`, `p.m.`, `a.m`, `p.m`, and spaced forms (`a. m.`); added strict unit test in `tests/setupParser.test.js` for `"Papa takes BP tablet at 8 a.m. and sugar tablet after dinner at 9 p.m. Hindi."` → `08:00` and `21:00`.
+- Files touched: `server/lib/setupParser.js`, `tests/setupParser.test.js`, `docs/MEMORY.md`.
+- Verified: `npm test` → 53/53 pass, Docker rebuilt.
+- Next: Phase 8 submission checks.
 
 ### Log entry — 2026-11-28 18:50 IST (Phase 7.6.2 — Speak setup UI + med Time column fix)
 - Done: fixed two verified UI bugs on `#/setup`:
