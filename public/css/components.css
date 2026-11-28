@@ -15,17 +15,19 @@
 }
 
 /* Soft bloom behind the sphere — one radial gradient that fades out well before
-   its own edge, so there is no disc and no visible circle around the glow. */
+   its own edge, so there is no disc and no visible circle around the glow. It
+   reaches 64px past the orb and stays violet well into the upper right, so it
+   melts into the screen's ray tube instead of leaving a dark seam (7.2d). */
 .orb-wrap::before {
   content: '';
   position: absolute;
-  inset: -52px;
+  inset: -64px;
   z-index: 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(168, 128, 250, 0.34) 0%, rgba(139, 92, 246, 0.22) 45%,
-      rgba(190, 110, 175, 0.12) 65%, transparent 82%);
+  background: radial-gradient(closest-side, rgba(168, 120, 240, 0.32) 0%, rgba(148, 86, 160, 0.22) 48%,
+      rgba(110, 58, 150, 0.1) 72%, transparent 90%);
   opacity: 0.85;
-  filter: blur(18px);
+  filter: blur(22px);
   pointer-events: none;
   transition: opacity 400ms ease;
 }
@@ -170,24 +172,29 @@
 
 .mic-halo {
   position: absolute;
-  width: 112px;
-  height: 112px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  /* Dotted border removed — no visible circle edge. */
-  background: radial-gradient(circle at 50% 28%, rgba(157, 123, 255, 0.18) 0%, transparent 60%);
+  /* Dotted border removed — no visible circle edge, and the radiance is kept
+     short (58%) and faint so the glow hugs the button instead of fogging. */
+  background: radial-gradient(circle at 50% 28%, rgba(157, 123, 255, 0.18) 0%, transparent 58%);
+  opacity: 0.45;
   animation: halo-rotate 30s linear infinite;
   pointer-events: none;
 }
 
 /* Faint star-dust around the mic glow: 20 single-pixel dots at irregular angles
-   and distances 44–68px from the button's centre (the 140px box below), so they
+   and distances 44–66px from the button's centre (the 136px box below), so they
    read as scattered dust rather than as a ring. The scatter is hand-placed, not
-   generated, and 1% of the box is 1.4px. */
+   generated, and 1% of the box is 1.36px.
+   The box is a hard circular window (`overflow: hidden`): the dots orbit inside
+   it and can never leak past its edge (7.2d). */
 .mic-sparkles {
   position: absolute;
-  width: 140px;
-  height: 140px;
+  width: 136px;
+  height: 136px;
   border-radius: 50%;
+  overflow: hidden;
   background: radial-gradient(circle at 55% 13%, rgba(220, 205, 255, 0.34) 0 1.2px, transparent 1.8px),
     radial-gradient(circle at 79% 17%, rgba(220, 205, 255, 0.22) 0 1px, transparent 1.6px),
     radial-gradient(circle at 80% 35%, rgba(220, 205, 255, 0.38) 0 1.4px, transparent 2px),
@@ -205,12 +212,30 @@
     radial-gradient(circle at 31% 25%, rgba(220, 205, 255, 0.19) 0 1px, transparent 1.6px),
     radial-gradient(circle at 34% 11%, rgba(220, 205, 255, 0.36) 0 1.3px, transparent 1.9px),
     radial-gradient(circle at 63% 17%, rgba(220, 205, 255, 0.23) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 90% 22%, rgba(220, 205, 255, 0.31) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 88% 24%, rgba(220, 205, 255, 0.31) 0 1.2px, transparent 1.8px),
     radial-gradient(circle at 70% 78%, rgba(220, 205, 255, 0.39) 0 1.4px, transparent 2px),
     radial-gradient(circle at 44% 94%, rgba(220, 205, 255, 0.18) 0 1px, transparent 1.6px);
   opacity: 1;
   pointer-events: none;
-  animation: sparkle-twinkle 5.5s ease-in-out infinite;
+  /* Orbit and twinkle drive different properties (transform / opacity), so both
+     can run at once: a slow drift plus a gentle 0.65 → 1 breathing. */
+  animation: mic-sparkle-orbit 28s linear infinite, sparkle-twinkle 5.5s ease-in-out infinite;
+}
+
+@keyframes mic-sparkle-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-sparkles {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 .mic {
@@ -220,15 +245,17 @@
   width: 82px;
   height: 82px;
   padding: 0;
-  /* 6px transparent border holds the bright white-lavender outer ring (§4). */
-  border: 6px solid transparent;
+  /* Three crisp concentric bands and nothing between them (§4): a 7px bright
+     white-lavender outer ring (1), a 6px lavender inset ring (2) and the violet
+     core (3). The glow is tight — 18px then 36px — so the button reads sharp
+     instead of sitting in a wide fog (7.2d). */
+  border: 7px solid transparent;
   border-radius: 50%;
   color: var(--text-1);
-  background: radial-gradient(circle at 50% 28%, var(--mic-core) 0%, var(--violet-400) 48%, var(--violet-600) 100%)
-      padding-box,
-    linear-gradient(150deg, var(--prism-white) 0%, var(--prism-tint) 42%, var(--violet-300) 100%) border-box;
-  box-shadow: inset 0 0 0 1.5px var(--violet-300), inset 0 2px 12px rgba(255, 255, 255, 0.28),
-    0 0 22px rgba(196, 181, 253, 0.5), 0 0 48px rgba(157, 123, 255, 0.55), 0 0 96px rgba(124, 58, 237, 0.4);
+  background: radial-gradient(circle at 50% 30%, #9d7bff 0%, #7c3aed 100%) padding-box,
+    linear-gradient(150deg, #f3e8ff 0%, #e9d5ff 100%) border-box;
+  box-shadow: inset 0 0 0 6px rgba(196, 181, 253, 0.75), inset 0 2px 10px rgba(255, 255, 255, 0.24),
+    0 0 18px rgba(139, 92, 246, 0.45), 0 0 36px rgba(139, 92, 246, 0.2);
   cursor: pointer;
   transition: transform 120ms ease, filter 120ms ease;
 }
@@ -241,7 +268,7 @@
 @keyframes sparkle-twinkle {
   0%,
   100% {
-    opacity: 0.62;
+    opacity: 0.65;
   }
   50% {
     opacity: 1;

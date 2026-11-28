@@ -96,11 +96,11 @@ body {
 }
 
 /* Atmospheric glow (§1, §4): one soft layer per screen instead of a disc behind
-   the orb. It is a warm corner source plus a focused ray tube that runs the 225°
-   diagonal from the top-right corner (96% 2%) down to the orb's upper right
-   (56% 32%); blurred 16px, so it reads as volumetric light and never as a line.
-   Nothing reaches the top-left corner or the space below the orb: both stay pure
-   black. */
+   the orb. It is a warm corner source plus a wide ray tube that leaves the
+   top-right corner (96% 2%), runs the diagonal and keeps going *past* the orb's
+   upper right, so the tube and the orb bloom overlap with no dark gap between
+   them (7.2d). Blurred 16px, so it reads as volumetric light and never as a line.
+   Only the top-left corner is masked to pure black. */
 .screen-glow {
   position: absolute;
   inset: 0;
@@ -116,19 +116,23 @@ body {
 }
 
 /* The tube itself. A radial ellipse cannot be tilted in CSS, so the corridor is a
-   thin bar rotated 32° about its top centre — the angle from the corner to the
-   orb — and stopped at 36% height, where the orb's upper right begins. */
+   bar rotated 34° about its top centre — the angle from the corner to the orb —
+   and long enough (48%) to run from the corner down to the orb's far side. The
+   warm end is at the corner; it cools to plum, then violet, and only fades once
+   it is already behind the orb bloom, which is what closes the gap. */
 .screen-glow::before {
   content: '';
   position: absolute;
   top: 2%;
   left: 96%;
-  width: 30px;
-  height: 36%;
-  background: linear-gradient(180deg, rgba(232, 172, 150, 0.34) 0%, rgba(190, 112, 156, 0.26) 30%,
-      rgba(139, 92, 246, 0.2) 62%, transparent 94%);
-  transform: translateX(-50%) rotate(32deg);
+  width: 96px;
+  height: 48%;
+  background: linear-gradient(180deg, rgba(226, 154, 128, 0.34) 0%, rgba(164, 90, 148, 0.26) 40%,
+      rgba(130, 72, 175, 0.2) 75%, transparent 100%);
+  transform: translateX(-50%) rotate(34deg);
   transform-origin: 50% 0;
+  /* Its own blur widens the plume beyond the parent's 16px on the corner source. */
+  filter: blur(26px);
 }
 
 /* Dose History: the same light sits lower, over the search bar, and is gone by

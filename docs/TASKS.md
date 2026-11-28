@@ -99,6 +99,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [x] ≥ 300 own lines confirmed (`git ls-files | xargs wc -l`) — 6,966 lines in server/public/tests
 - [x] (7.3.1) Speech confidence + detected intent line under the user transcript on the running screen (`Heard · Speech 92% · Intent DOSE_TAKEN`), bands 80+/60–79/<60
 - [x] (7.2c) Three targeted visual fixes vs `refer.png` — warm→plum ray tube on `.screen-glow` (30px bar, 32° rotation, blur 16px), stronger orb ambient bloom (inset −52px, blur 18px), 20 faint random mic sparkles (1–1.5px, 0.18–0.42 alpha, 44–68px)
+- [x] (7.2d) Ray-to-orb connection + mic polish — 96px/48%/34° ray tube with its own 26px blur and a 4-stop warm→plum→violet ramp (end lands inside the orb bloom, no dark gap), bloom `inset −64px`/`blur 22px`, mic glow tightened to 18px/36px with a 7px white-lavender ring + 6px lavender inset ring + violet core, and 20 sparkles orbiting at 28s inside a clipped 136px circle
 - [ ] Friend test: someone else clones and runs
 **Done when:** TESTING.md final checklist 100% ticked.
 

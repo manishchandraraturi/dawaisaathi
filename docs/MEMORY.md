@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c/7.2d UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,24 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 02:55 IST (Phase 7.2d — seamless ray-to-orb glow, tighter 3-ring mic, orbiting mic sparkles)
+- Done: the last three details of `refer.png` that were still off.
+  - (1) The ray no longer stops short of the orb. `.screen-glow::before` is now a 96px bar, 48% long, rotated **34°** about its top centre at `96% 2%`, with its own `filter: blur(26px)` and the warm→plum→violet ramp ending in `transparent` (was 30px / 36% / 32° / no own blur). `.orb-wrap::before` grew to `inset: -64px` with `blur(22px)` and a violet→plum→deep-violet ramp fading at 90% (was −52px / 18px / fading at 82%).
+  - (2) Mic glow tightened and rings sharpened: outer `box-shadow` went from three layers (22px/48px/96px) to two (18px at 0.45, 36px at 0.20); `.mic-halo` shrank 112px → 104px, `opacity: 0.45`, radial stop `60%` → `58%`. The button is now three crisp bands: a 7px `#F3E8FF → #E9D5FF` border ring, a 6px `rgba(196,181,253,0.75)` inset ring, and a `#9D7BFF → #7C3AED` core (previously 6px border over prism tokens with a 1.5px inset line).
+  - (3) Mic sparkles drift: the layer is a 136px circular window with `overflow: hidden`, and it runs `mic-sparkle-orbit 28s linear infinite` next to the twinkle (breathing 0.65 ↔ 1).
+- Files touched: `public/css/base.css`, `public/css/components.css`, `docs/{TASKS,MEMORY}.md`.
+- Decisions (and why):
+  - The tube keeps the parent `.screen-glow`'s `blur(16px)` **and** adds its own `blur(26px)`: the parent blur is what softens the warm corner radial, which the brief keeps unchanged, and the child blur widens only the tube. The combination (~30px) is what makes the ray fade into the bloom instead of ending on an edge.
+  - 48% length was chosen from the measured geometry, not by eye: the tube's far end lands at (148, 361) and the orb centre is (195, 244) with a 74px sphere, so the end sits 126px from the orb centre — inside the bloom's 138px reach. The two luminous layers therefore overlap by ~12px before either fades, which is the dark gap the brief wanted gone.
+  - One sparkle dot moved from `90% 22%` to `88% 24%`: at 136px the old position was 66.4px from the centre, so the new circular clip would have cut its 1.8px falloff. Every other dot was already inside radius 66.
+  - Orbit and twinkle are two animations on different properties (transform / opacity), so they compose without `animation-composition` or a wrapper element.
+  - The mic hex values are literal, not tokens: the brief supplied them and `tokens.css` is out of scope for this step. `--mic-core`, `--prism-white`, `--prism-tint` and `--violet-400` are still used elsewhere; worth folding these three colours into tokens in a later pass.
+  - Reduced motion gets an explicit `.mic-sparkles { animation: none }` even though the global block in `base.css` already collapses animation durations — the layer must be a still frame, not one frame of a 28s rotation.
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 (exit 0) · server already serving :3000 (`/api/health` 200) and both stylesheets confirmed served from disk with the new rules · browser at `#/` 390×844: console empty; tube `96px × 405.1px`, `matrix(0.829, 0.559, −0.559, 0.829, −48, 0)`, `blur(26px)`, 4-stop ramp; bloom `inset −64px` / `blur(22px)` / new 4-stop ramp, `opacity 0.85`; mic `border-top-width 7px` with one rule only, `inset 0 0 0 6px rgba(196,181,253,0.75)` + `0 0 18px` / `0 0 36px`; halo 104px at `opacity 0.45` with the `58%` stop; sparkles 136px, `overflow: hidden`, `animation-name: mic-sparkle-orbit, sparkle-twinkle`, durations `28s, 5.5s`, and the layer's measured box is rotated ~12° about the mic centre while both centres stay identical, i.e. the orbit is running and stays concentric.
+- Not verified: no live microphone/TTS run, reduced-motion still frame not exercised, and the running/history/setup screens were not re-shot (they inherit the same `.mic` and `.screen-glow` rules).
+- Next: 7.3.2 — four demo scripts, then Phase 8.
 
 ### Log entry — 2026-11-29 02:30 IST (Phase 7.2c — 3 targeted visual fixes vs refer.png)
 - Done: the last three differences against `refer.png`.
