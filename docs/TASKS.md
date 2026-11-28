@@ -86,7 +86,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [x] Emergency phrases always escalate (F9); stock request alert (F10)
 - [x] Text Fallback input (F11) calls the same `/api/call/turn`
 - [x] "Wrong person answers" and "stop calling" intents
-- [ ] (Should-have) `lib/gemini.js` optional fallback + "key not set" chip (F14) — fallback shipped and unit-tested (S16); the setup chip is still open
+- [x] (Should-have) `lib/gemini.js` optional fallback + "key not set" chip (F14) — fallback shipped and unit-tested (S16); setup chip rendered on `#/setup`
 **Done when:** every scenario in TESTING.md §3 behaves as specified.
 **Checks:** full test suite green; manual noisy-room test (play TV audio) shows repeat prompt.
 

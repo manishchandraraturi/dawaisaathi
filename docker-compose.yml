@@ -5,9 +5,12 @@ services:
       - "3000:3000"
     environment:
       - PORT=3000
-    env_file:
-      - path: .env
-        required: false
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
+      - TWILIO_FROM=${TWILIO_FROM:-}
+      - RATE_LIMIT_MAX=${RATE_LIMIT_MAX:-300}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

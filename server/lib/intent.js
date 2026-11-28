@@ -312,7 +312,8 @@ const RULES = [
     allWords: [
       ['कितने', 'बजे'],
       ['what', 'time']
-    ]
+    ],
+    excludeAllWordsIf: ['tablet', 'medicine', 'goli', 'dawai', 'dawa', 'matre', 'गोली', 'दवा', 'ಮಾತ್ರೆ']
   },
   {
     intent: 'CONFUSED_WHICH',
@@ -458,7 +459,8 @@ const NORMALISED_RULES = RULES.map((rule) => ({
   phrases: rule.phrases.map((phrase) => ({ raw: phrase, norm: normalise(phrase) })).filter((p) => p.norm),
   allWords: (rule.allWords || [])
     .map((words) => words.flatMap((w) => normalise(w).split(' ').filter(Boolean)))
-    .filter((words) => words.length > 0)
+    .filter((words) => words.length > 0),
+  excludeAllWordsIf: (rule.excludeAllWordsIf || []).map((w) => normalise(w)).filter(Boolean)
 }));
 const NORMALISED_NEGATORS = NEGATORS.map((word) => normalise(word));
 const NORMALISED_TAKEN_WORDS = TAKEN_WORDS.map((word) => normalise(word));
@@ -511,6 +513,7 @@ function classifyAll(text, lang) {
 
   for (const rule of NORMALISED_RULES) {
     if (rule.intent === 'DOSE_TAKEN' && negated) continue;
+    if (rule.excludeAllWordsIf.some((w) => tokens.includes(w))) continue;
 
     let match = null;
     for (const phrase of rule.phrases) {

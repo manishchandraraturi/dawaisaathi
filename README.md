@@ -45,6 +45,7 @@ Copy `.env.example` to `.env` only if you want extras.
 | `GEMINI_API_KEY` | Smarter intent fallback | shows "Gemini: key not set" |
 | `GEMINI_MODEL` | Gemini model name | default in `.env.example` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Future real phone calls | shows "Real calls: key not set" |
+| `RATE_LIMIT_MAX` | Max `/api` requests per minute per IP | defaults to 300 |
 
 ## Commands
 | Command | What it does |

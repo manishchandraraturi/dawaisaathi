@@ -196,4 +196,5 @@ test('all-words rules match regardless of word order', () => {
   assert.strictEqual(classify('क्या है मेरा नाम', 'hi-IN').intent, 'YOUR_NAME');
   assert.strictEqual(classify('कब है अगली गोली', 'hi-IN').intent, 'NEXT_TABLET');
   assert.strictEqual(classify('what is the time', 'en-IN').intent, 'TIME_NOW');
+  assert.notStrictEqual(classify('what time is my BP tablet', 'en-IN').intent, 'TIME_NOW');
 });
