@@ -127,10 +127,10 @@ function normalizeTimeToHour(text) {
 /** Meal-phrase → "HH:00" mapping. */
 function inferTimeFromPhrase(phrase) {
   const p = phrase.toLowerCase().trim();
-  if (p === 'after breakfast' || p === 'morning') return '08:00';
-  if (p === 'after lunch' || p === 'afternoon' || p === 'lunch') return '13:00';
-  if (p === 'evening') return '18:00';
-  if (p === 'after dinner' || p === 'night') return '21:00';
+  if (/\b(after breakfast|morning)\b/.test(p)) return '08:00';
+  if (/\b(after lunch|afternoon|lunch)\b/.test(p)) return '13:00';
+  if (/\bevening\b/.test(p)) return '18:00';
+  if (/\b(after dinner|night)\b/.test(p)) return '21:00';
   return null;
 }
 
@@ -177,6 +177,15 @@ function parseMedicineChunk(rawChunk) {
         const timeIdx = withoutAt.indexOf(raw);
         instructions = withoutAt.slice(0, timeIdx).trim();
       }
+    }
+  }
+
+  // If no 12h time found, check explicit 24-hour time (e.g. "14:00")
+  if (!time) {
+    const m24 = withoutAt.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+    if (m24) {
+      time = `${m24[1].padStart(2, '0')}:${m24[2]}`;
+      instructions = withoutAt.slice(0, m24.index).trim();
     }
   }
 
