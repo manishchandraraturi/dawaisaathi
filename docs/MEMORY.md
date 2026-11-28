@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (next)
+- **Current phase:** Phase 7.3 — demo polish (7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,20 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 00:20 IST (Phase 7.3.1 — confidence + intent line)
+- Done: the running screen now shows one compact line directly under the user transcript — `Heard · Speech 92% · Intent DOSE_TAKEN` — with the speech score rounded to an integer and the colour banded 80+/60–79/<60 against `--success` / `--warning` / `--error`. The line hides itself whenever `lastMeta` is null.
+- Files touched: `public/js/voice/callFlow.js`, `public/js/screens/home.js`, `public/css/screens.css`, `docs/TASKS.md`, `docs/MEMORY.md`.
+- Decisions (and why):
+  - `lastMeta` lives in `state.js`'s plain store as a single `{ sttConfidence, intent }` object rather than two keys, so one `setState` clears it and `state.js` needs no change (it is outside the step's file budget).
+  - The meta is written in `applyTurn` / `sendInbound` from the **turn's own** `sttConfidence` and the server's returned `intent`; the score is clamped to 0…1 with a `0` fallback so a missing value can never render `NaN%`.
+  - Bands are 0.8 / 0.6 to mirror RULES.md §9 (`CONFIRM_BELOW`, `STT_MIN`) instead of inventing new thresholds.
+  - The line is a `<p>` built with the screen's existing `el()` helper, so it is `textContent` only — no `innerHTML`, matching the no-markup-injection rule from Phase 1.
+  - It is updated in place in `syncMeta` (same pattern as transcript/reply) so a state change never rebuilds the call shell or restarts the orb.
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 · `docker compose up --build -d` ok on :3000 · `/api/health` ok · in-browser: line renders under the transcript with `call__meta--success` at 92% (`rgb(52,211,153)`), `call__meta--warning` at 70% (`rgb(251,191,36)`), `call__meta--error` at 45% (`rgb(248,113,113)`), hidden when `lastMeta` is null; console clean.
+- Not verified: the bands were driven through the real `setState` render path but not by a live microphone (no mic in this session), so 60–79/<60 were exercised by state injection rather than speech.
+- Next: 7.3.2 — four demo scripts.
 
 ### Log entry — 2026-11-28 23:20 IST (Phase 7.1 — visual polish pass)
 - Done: four visual defects on Voice Home. (1) Star-dust is now two zones: the canvas dots live only in the upper-right beam and are gone below 48% of the screen height, and the mic sparkles sit in a 58–67px band around the button, so the middle of the screen is clean black. (2) The top-right light is warm at the edge (dusty rose) → mauve/plum → deep violet towards the orb, and the orb glow is a three-tone halo (warm lavender top, violet-indigo lower right, cool blue left) instead of one purple blur. (3) The orb renderer no longer draws revolving ellipses: six morphing fluid blobs + a drifting dark pocket + a lower-right caustic. (4) The top bar/menu sit at `z-index: 100` on a near-opaque frosted surface, and the hero title dropped 22px.

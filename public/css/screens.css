@@ -182,6 +182,29 @@
   overflow-wrap: anywhere;
 }
 
+/* Phase 7.3.1 — "Heard · Speech 92% · Intent DOSE_TAKEN" under the transcript.
+   Colour bands follow RULES.md §9 (80+ / 60–79 / below 60). */
+.call__meta {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-4);
+}
+
+.call__meta--success {
+  color: var(--success);
+}
+
+.call__meta--warning {
+  color: var(--warning);
+}
+
+.call__meta--error {
+  color: var(--error);
+}
+
 .reply-card {
   margin-top: var(--space-4);
   padding: 18px;

@@ -302,6 +302,7 @@ export function mount(outlet) {
       orb: null,
       statusLabel: null,
       transcript: null,
+      meta: null,
       replyText: null,
       fallbackForm: fallback.form,
       fallbackInput: fallback.input,
@@ -343,6 +344,10 @@ export function mount(outlet) {
 
     const content = el('div', 'call__content');
     const transcript = el('p', 'call__transcript', state.transcript || '');
+    // Phase 7.3.1 — one compact line under the transcript: what was heard,
+    // how sure the recogniser was, and the intent the server classified.
+    const meta = el('p', 'call__meta');
+    meta.hidden = true;
     const card = el('div', 'glass-card reply-card');
     card.setAttribute('aria-live', 'polite');
 
@@ -352,7 +357,7 @@ export function mount(outlet) {
     const replyText = el('p', 'reply-card__text');
     card.append(head, replyText);
 
-    content.append(el('p', 'call__label', 'You'), transcript, card);
+    content.append(el('p', 'call__label', 'You'), transcript, meta, card);
 
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
@@ -364,6 +369,7 @@ export function mount(outlet) {
       orb,
       statusLabel,
       transcript,
+      meta,
       replyText,
       replyCard: card,
       fallbackForm: fallback.form,
@@ -419,6 +425,34 @@ export function mount(outlet) {
     refs.replyCard?.classList.toggle('reply-card--speaking', state.callState === 'speaking');
   }
 
+  /* Bands from RULES.md §9: 80%+ is confident, 60–79% asks to repeat softly,
+     below 60% is the guard's "did not hear you" zone. */
+  const META_BANDS = [
+    { min: 0.8, modifier: 'success' },
+    { min: 0.6, modifier: 'warning' },
+    { min: 0, modifier: 'error' }
+  ];
+
+  function syncMeta(state) {
+    const node = refs.meta;
+    if (!node) return;
+
+    const meta = state.lastMeta;
+    if (!meta) {
+      node.hidden = true;
+      return;
+    }
+
+    const score = Number(meta.sttConfidence);
+    const percent = Math.round((Number.isFinite(score) ? score : 0) * 100);
+    const text = `Heard · Speech ${percent}% · Intent ${meta.intent || 'UNKNOWN'}`;
+    if (node.textContent !== text) node.textContent = text;
+
+    const band = META_BANDS.find((entry) => score >= entry.min) || META_BANDS[META_BANDS.length - 1];
+    node.className = `call__meta call__meta--${band.modifier}`;
+    node.hidden = false;
+  }
+
   function syncCall(state) {
     if (refs.statusLabel) {
       const copy = COPY[state.lang] || COPY['en-IN'];
@@ -435,6 +469,7 @@ export function mount(outlet) {
   function apply(state) {
     syncMic(state);
     syncCall(state);
+    syncMeta(state);
     syncReply(state);
 
     if (refs.chatButton) refs.chatButton.setAttribute('aria-pressed', String(state.textFallbackOpen));

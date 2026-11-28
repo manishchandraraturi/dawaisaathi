@@ -53,6 +53,19 @@ function stopRecognizer() {
   if (current) current.cancel();
 }
 
+/**
+ * Phase 7.3.1 — the meta line the running screen shows under the transcript:
+ * the recogniser's score for this turn plus the intent the server classified.
+ * The score is clamped to 0…1 so a missing value can never break the badge.
+ */
+function turnMeta(sttConfidence, intent) {
+  const value = Number(sttConfidence);
+  return {
+    sttConfidence: Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0,
+    intent: intent || 'UNKNOWN'
+  };
+}
+
 /** Show one reply with word-by-word highlighting, then run `onDone`. */
 function say(reply, onDone) {
   const text = (reply && reply.text) || '';
@@ -127,6 +140,7 @@ function resetToIdle() {
     spokenWordIndex: null,
     currentDoseId: null,
     attempt: 0,
+    lastMeta: null,
     textFallbackOpen: false
   });
 }
@@ -155,8 +169,8 @@ function finishCall(result) {
   }, LINGER_MS);
 }
 
-function applyTurn(result) {
-  setState({ attempt: result.attempt });
+function applyTurn(result, sttConfidence) {
+  setState({ attempt: result.attempt, lastMeta: turnMeta(sttConfidence, result.intent) });
   say(result.reply, () => {
     if (result.end || turnCount >= MAX_TURNS) finishCall(result);
     else beginListening('turn');
@@ -178,7 +192,7 @@ async function sendTurn(text, sttConfidence, silence) {
       lang: getState().lang,
       silence
     });
-    applyTurn(result);
+    applyTurn(result, sttConfidence);
   } catch (err) {
     console.error('[callFlow] turn failed', err);
     failCall('The reminder service could not be reached.');
@@ -190,6 +204,7 @@ async function sendInbound(text, sttConfidence) {
 
   try {
     const result = await api.callInbound({ text, sttConfidence, lang: getState().lang });
+    setState({ lastMeta: turnMeta(sttConfidence, result.intent) });
     say(result.reply, () => finishCall(result));
   } catch (err) {
     console.error('[callFlow] check-in failed', err);
@@ -258,7 +273,8 @@ export async function startReminderCall() {
     replyText: '',
     spokenWordIndex: null,
     currentDoseId: null,
-    attempt: 0
+    attempt: 0,
+    lastMeta: null
   });
 
   try {
@@ -287,7 +303,13 @@ export async function startCheckIn() {
 
   session.busy = true;
   session.doseId = null;
-  setState({ callState: 'listening', transcript: '', replyText: '', spokenWordIndex: null });
+  setState({
+    callState: 'listening',
+    transcript: '',
+    replyText: '',
+    spokenWordIndex: null,
+    lastMeta: null
+  });
 
   beginListening('inbound');
 }
@@ -308,7 +330,13 @@ export async function sendText(rawText) {
 
   session.busy = true;
   turnCount = 0;
-  setState({ callState: 'thinking', transcript: text, replyText: '', spokenWordIndex: null });
+  setState({
+    callState: 'thinking',
+    transcript: text,
+    replyText: '',
+    spokenWordIndex: null,
+    lastMeta: null
+  });
 
   try {
     const started = await api.callStart({ medicineId: null, lang: getState().lang });
@@ -361,6 +389,7 @@ export function stop() {
     spokenWordIndex: null,
     currentDoseId: null,
     attempt: 0,
+    lastMeta: null,
     textFallbackOpen: false
   });
 }
