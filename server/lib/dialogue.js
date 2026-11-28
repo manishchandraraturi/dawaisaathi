@@ -14,9 +14,10 @@
  */
 
 const { getDb, saveDb } = require('./store');
-const { classify } = require('./intent');
+const { classifyAll } = require('./intent');
 const { classifyWithGemini } = require('./gemini');
 const { renderPhrase, renderAlert, normaliseLang } = require('./phrases');
+const { answer, isCompanionQuery } = require('./companion');
 
 const STT_MIN = 0.6;
 const CONFIRM_BELOW = 0.8;
@@ -267,9 +268,9 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     });
   }
 
-  const ruled = classify(spoken, language);
-  let intent = ruled.intent;
-  let intentConfidence = ruled.confidence;
+  const ruledMatches = classifyAll(spoken, language);
+  let intent = ruledMatches[0].intent;
+  let intentConfidence = ruledMatches[0].confidence;
 
   // F14: only when the rules are unsure, and only if a key exists.
   if (intentConfidence < STT_MIN && spoken) {
@@ -279,6 +280,8 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
       intentConfidence = fallback.confidence;
     }
   }
+  const intentNames = ruledMatches.map((m) => m.intent);
+  if (!intentNames.includes(intent)) intentNames.unshift(intent);
 
   dose.lastTranscript = spoken.slice(0, 300);
   dose.lastConfidence = stt;
@@ -294,6 +297,9 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
       dedupe: false
     });
     dose.awaitingConfirm = false;
+    if (intentNames.includes('DOSE_NOT_YET') && stt >= STT_MIN && spoken.length > 0) {
+      dose.attempts += 1;
+    }
     saveDb();
     return turnResponse({
       intent,
@@ -447,7 +453,7 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     });
   }
 
-  // F10 — stock warning.
+  // F10 — stock warning (handles compound STOCK_LOW + DOSE_NOT_YET too).
   if (intent === 'STOCK_LOW') {
     if (medicine.id) medicine.stockLow = true;
     const alert = pushAlert(db, {
@@ -457,6 +463,29 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
       doseId: dose.id,
       medicineId: medicine.id
     });
+
+    if (intentNames.includes('DOSE_NOT_YET')) {
+      dose.attempts += 1;
+      dose.awaitingConfirm = false;
+      if (dose.attempts >= MAX_ATTEMPTS) {
+        return markMissed(db, dose, language, vars, intent, intentConfidence, stt);
+      }
+      saveDb();
+      const stockLine = renderPhrase('stock', language).text;
+      const retryLine = renderPhrase('retry', language).text;
+      return turnResponse({
+        intent,
+        intentConfidence,
+        sttConfidence: stt,
+        reply: { text: `${stockLine} ${retryLine}`, lang: language },
+        state: 'RETRY_SCHEDULED',
+        dose,
+        retryInSec: retrySeconds(db),
+        alert,
+        end: true
+      });
+    }
+
     saveDb();
     return turnResponse({
       intent,
@@ -488,6 +517,62 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
       dose,
       alert,
       end: true
+    });
+  }
+
+  if (intent === 'MEDICAL_QUESTION') {
+    saveDb();
+    return turnResponse({
+      intent,
+      intentConfidence,
+      sttConfidence: stt,
+      reply: renderPhrase('medicalRefusal', language),
+      state: 'ASKED',
+      dose,
+      end: false
+    });
+  }
+
+  if (intent === 'MESSAGE_FAMILY' || intent === 'CALL_REQUEST') {
+    const type = intent === 'MESSAGE_FAMILY' ? 'FAMILY_MESSAGE' : 'CALL_REQUEST';
+    const alert = pushAlert(db, {
+      type,
+      severity: type === 'CALL_REQUEST' ? 'medium' : 'low',
+      message: renderAlert(type, vars),
+      doseId: dose.id,
+      dedupe: false
+    });
+    const ans = answer([intent], { db, lang: language, vars }).text;
+    const question = dose.awaitingConfirm
+      ? renderPhrase('confirm', language).text
+      : renderPhrase('greeting', language, vars).text;
+    saveDb();
+    return turnResponse({
+      intent,
+      intentConfidence,
+      sttConfidence: stt,
+      reply: { text: `${ans} ${question}`, lang: language },
+      state: 'ASKED',
+      dose,
+      alert,
+      end: false
+    });
+  }
+
+  if (isCompanionQuery(intent)) {
+    const ans = answer([intent], { db, lang: language, vars }).text;
+    const question = dose.awaitingConfirm
+      ? renderPhrase('confirm', language).text
+      : renderPhrase('greeting', language, vars).text;
+    saveDb();
+    return turnResponse({
+      intent,
+      intentConfidence,
+      sttConfidence: stt,
+      reply: { text: `${ans} ${question}`, lang: language },
+      state: 'ASKED',
+      dose,
+      end: false
     });
   }
 
@@ -547,9 +632,9 @@ async function handleInbound({ text = '', sttConfidence, lang } = {}) {
     transcript: spoken
   };
 
-  const ruled = classify(spoken, language);
-  let intent = ruled.intent;
-  let intentConfidence = ruled.confidence;
+  const ruledMatches = classifyAll(spoken, language);
+  let intent = ruledMatches[0].intent;
+  let intentConfidence = ruledMatches[0].confidence;
 
   if (intentConfidence < STT_MIN && spoken) {
     const fallback = await classifyWithGemini(spoken, language);
@@ -559,39 +644,69 @@ async function handleInbound({ text = '', sttConfidence, lang } = {}) {
     }
   }
 
-  let reply = renderPhrase('unknown', language);
-  let alert = null;
-  let state = 'ASKED';
+  const intentNames = ruledMatches.map((m) => m.intent);
+  if (!intentNames.includes(intent)) intentNames.unshift(intent);
 
-  if (intent === 'UNWELL') {
-    alert = pushAlert(db, {
-      type: 'EMERGENCY',
-      severity: 'high',
-      message: renderAlert('EMERGENCY', vars),
-      dedupe: false
-    });
-    reply = renderPhrase('emergency', language);
-    state = 'EMERGENCY';
-  } else if (intent === 'STOP_CALLS') {
-    alert = pushAlert(db, {
-      type: 'STOP_REQUESTED',
-      severity: 'low',
-      message: renderAlert('STOP_REQUESTED', vars)
-    });
-    reply = renderPhrase('stopped', language);
-    state = 'STOPPED';
-  } else if (intent === 'STOCK_LOW') {
-    if (medicine) medicine.stockLow = true;
-    alert = pushAlert(db, {
-      type: 'STOCK_LOW',
-      severity: 'medium',
-      message: renderAlert('STOCK_LOW', vars),
-      medicineId: medicine ? medicine.id : null
-    });
-    reply = renderPhrase('stock', language);
-  } else if (intent === 'CONFUSED_WHICH') {
-    reply = renderPhrase('describe', language, vars);
+  const alerts = [];
+  if (intentNames.includes('UNWELL')) {
+    alerts.push(
+      pushAlert(db, {
+        type: 'EMERGENCY',
+        severity: 'high',
+        message: renderAlert('EMERGENCY', vars),
+        dedupe: false
+      })
+    );
   }
+  if (intentNames.includes('STOP_CALLS')) {
+    alerts.push(
+      pushAlert(db, {
+        type: 'STOP_REQUESTED',
+        severity: 'low',
+        message: renderAlert('STOP_REQUESTED', vars)
+      })
+    );
+  }
+  if (intentNames.includes('STOCK_LOW')) {
+    if (medicine) medicine.stockLow = true;
+    alerts.push(
+      pushAlert(db, {
+        type: 'STOCK_LOW',
+        severity: 'medium',
+        message: renderAlert('STOCK_LOW', vars),
+        medicineId: medicine ? medicine.id : null
+      })
+    );
+  }
+  if (intentNames.includes('MESSAGE_FAMILY')) {
+    alerts.push(
+      pushAlert(db, {
+        type: 'FAMILY_MESSAGE',
+        severity: 'low',
+        message: renderAlert('FAMILY_MESSAGE', vars),
+        dedupe: false
+      })
+    );
+  }
+  if (intentNames.includes('CALL_REQUEST')) {
+    alerts.push(
+      pushAlert(db, {
+        type: 'CALL_REQUEST',
+        severity: 'medium',
+        message: renderAlert('CALL_REQUEST', vars),
+        dedupe: false
+      })
+    );
+  }
+
+  const state = intentNames.includes('UNWELL')
+    ? 'EMERGENCY'
+    : intentNames.includes('STOP_CALLS')
+      ? 'STOPPED'
+      : 'ASKED';
+
+  const reply = answer(intentNames, { db, lang: language, vars });
+  const alert = alerts[0] || null;
 
   saveDb();
 
