@@ -227,9 +227,19 @@ const RULES = [
     phrases: [
       'तुम कौन हो',
       'आप कौन हो',
+      'तुम्हारा नाम',
+      'आपका नाम',
+      'तेरा नाम',
       'tum kaun ho',
       'aap kaun ho',
+      'tumhara naam',
+      'aapka naam',
+      'tera naam',
       'who are you',
+      'your name',
+      'what is your name',
+      'ನಿಮ್ಮ ಹೆಸರೇನು',
+      'ನಿನ್ನ ಹೆಸರೇನು',
       'ನೀನು ಯಾರು'
     ]
   },
