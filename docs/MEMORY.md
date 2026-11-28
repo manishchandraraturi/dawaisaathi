@@ -15,8 +15,8 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.6.3 complete: dotted `a.m.`/`p.m.` support in `setupParser.js`; 53/53 tests passing)
-- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
+- **Current phase:** Phase 8 — Submission Package (All 8 audit fixes complete: empty instructions, strict setupParser tests, localised TTS demoScripts, 300/min rate limit, SVG favicon, clean API.md WRONG_PERSON row, Voice Home Demo hint/banner, Setup Speak fallback; 54/54 tests passing)
+- **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 — Family Side (F5–F8 + F13 Voice Setup + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + clean-clone + line count; friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
 
@@ -28,7 +28,7 @@
 | 2 Data & API | ✅ done |
 | 3 Voice Engine | ✅ done |
 | 4 Core Reminder Call Flow | ✅ done (F1, F2) |
-| 5 Family Side | 🟡 F5–F8 + summary speech done; F13 voice setup pending |
+| 5 Family Side | ✅ done (F5–F8, F13 voice setup, summary speech) |
 | 6 Robustness | ✅ done (F3, F4, F9, F10, F11; F14 fallback without the chip) |
 | 7 Polish & Verify | 🟡 visual/a11y/README/lines done; clean-clone + friend test open |
 | 8 Submission Package | ☐ |
@@ -44,6 +44,19 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 19:45 IST (Audit Fixes 1–8)
+- Done:
+  1. `server/routes/profile.js` + `tests/api.test.js`: allowed `medicines[i].instructions` to be 0–60 chars (empty string allowed) and added test (`PUT /api/profile` → 200).
+  2. `tests/setupParser.test.js` + `server/lib/setupParser.js`: switched `assert` to `node:assert/strict`, removed `try/catch` swallowing assertions, fixed 24h time + meal-phrase regexes in `setupParser.js`, and fixed expected `elder`/casing/40-char truncation in tests.
+  3. `public/js/voice/demoScripts.js`: replaced hardcoded `'hi-IN'` with `getState().lang`, added `hi-IN`/`kn-IN`/`en-IN` utterances, and spoke greeting + replies via `tts.js` with word highlighting (falling back silently when TTS is unavailable).
+  4. `server/index.js`, `.env.example`, `docs/SECURITY.md`: raised default `/api` rate limit from 60 to 300 req/min/IP (`RATE_LIMIT_MAX=300`), keeping the 429 test working.
+  5. `public/index.html`: added inline SVG data-URI `<link rel="icon">` eliminating `/favicon.ico` 404.
+  6. `docs/API.md`, `docs/CHANGELOG.md`: cleaned garbled `WRONG_PERSON` entries to Hindi `सो रहे हैं / so rahe hain`, Kannada `ಮಲಗಿದ್ದಾರೆ / malagiddare`, English `sleeping / not at home`.
+  7. `public/js/screens/home.js`, `public/css/screens.css`: added localised 13px `--text-2` hint (`No mic? Open ⋯ → Demo scripts`) under `"Say Something"`, rendered inside a visible `.pill` banner (`role="status"`) when speech recognition is unsupported.
+  8. `public/js/screens/setup.js`, `public/css/screens.css`: added hidden `#voice-setup-fallback` text box + `Parse` button shown when Speak setup hits `unsupported` or mic permission denied, wired to `POST /api/setup/parse` and `#voice-setup-confirm`.
+- Verified: `npm test` → 54/54 pass after each fix.
+- Next: Phase 8 submission package (friend test, pitch deck PDF, demo video).
 
 ### Log entry — 2026-11-28 18:55 IST (Phase 7.6.3 — handle a.m./p.m. with dots from Chrome STT)
 - Done: updated 12-hour time regexes in `server/lib/setupParser.js` (`(a\.?\s*m\.?|p\.?\s*m\.?)` with `(?!\w)` boundary and `.startsWith('p')`) to handle `am`, `pm`, `a.m.`, `p.m.`, `a.m`, `p.m`, and spaced forms (`a. m.`); added strict unit test in `tests/setupParser.test.js` for `"Papa takes BP tablet at 8 a.m. and sugar tablet after dinner at 9 p.m. Hindi."` → `08:00` and `21:00`.
