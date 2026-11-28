@@ -124,11 +124,12 @@ function nextScheduledMedicine(medicines, now = new Date()) {
   };
 }
 
-function todayDoseStats(doseEvents, now = new Date()) {
+function todayDoseStats(doseEvents, medicines = [], now = new Date()) {
   const todayKey = istDayKey(now.toISOString());
   const todayDoses = (doseEvents || []).filter((dose) => istDayKey(dose.scheduledFor) === todayKey);
   const taken = todayDoses.filter((dose) => dose.status === 'taken').length;
-  return { taken, total: todayDoses.length };
+  const total = Math.max((medicines || []).length, todayDoses.length, taken);
+  return { taken, total, remaining: Math.max(0, total - taken) };
 }
 
 function formatMedicineList(medicines) {
@@ -166,11 +167,11 @@ function answerForIntent(intent, ctx) {
       }).text;
     }
     case 'TODAY_STATUS': {
-      const stats = todayDoseStats(doseEvents, now);
+      const stats = todayDoseStats(doseEvents, medicines, now);
       return renderPhrase('todayStatus', language, {
         taken: stats.taken,
         total: stats.total,
-        remaining: Math.max(0, stats.total - stats.taken)
+        remaining: stats.remaining
       }).text;
     }
     case 'WHICH_MEDICINES': {

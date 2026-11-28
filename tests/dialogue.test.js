@@ -397,7 +397,8 @@ test('Phase 7.9 inbound companion queries, medical refusal, and alerts', async (
   });
   assert.strictEqual(todayRes.status, 200);
   assert.strictEqual(todayRes.body.intent, 'TODAY_STATUS');
-  assert.ok(todayRes.body.reply.text.includes('1 of 1'), 'reply includes today count from seed');
+  assert.ok(todayRes.body.reply.text.includes('1 of 2'), 'reply includes 1 of 2 from 2 seeded medicines');
+  assert.ok(todayRes.body.reply.text.includes('1 left'), 'reply includes 1 remaining');
 
   const medRes = await http('/api/call/inbound', {
     method: 'POST',
