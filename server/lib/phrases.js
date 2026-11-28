@@ -12,8 +12,8 @@ const FALLBACK_LANG = 'en-IN';
 
 const SPOKEN = {
   greeting: {
-    'hi-IN': 'नमस्ते {name}, मैं आपकी दवाई साथी बोल रही हूँ। {time} बजे हैं। {medicine} का समय है। आपने ले ली?',
-    'kn-IN': 'ನಮಸ್ಕಾರ {name}, ನಾನು ನಿಮ್ಮ ದವಾಯಿ ಸಾಥಿ. {time} ಆಗಿದೆ. {medicine} ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ. ತೆಗೆದುಕೊಂಡಿರಾ?',
+    'hi-IN': 'नमस्ते {name}, मैं आपकी दवाई साथी बोल रही हूँ। अभी {time} है। {medicine} का समय है। आपने ले ली?',
+    'kn-IN': 'ನಮಸ್ಕಾರ {name}, ನಾನು ನಿಮ್ಮ ದವಾಯಿ ಸಾಥಿ. ಈಗ {time}. {medicine} ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ. ತೆಗೆದುಕೊಂಡಿರಾ?',
     'en-IN': 'Namaste {name}, this is your medicine companion. It is {time}. Time for your {medicine}. Did you take it?'
   },
   taken: {
@@ -72,8 +72,8 @@ const SPOKEN = {
     'en-IN': 'Okay, I will call back shortly.'
   },
   nextTablet: {
-    'hi-IN': 'अगली दवाई {when} {time} बजे, {medicine}।',
-    'kn-IN': 'ಮುಂದಿನ ಮಾತ್ರೆ {when} {time} ಗಂಟೆಗೆ, {medicine}.',
+    'hi-IN': 'अगली दवाई {when} {time}, {medicine}।',
+    'kn-IN': 'ಮುಂದಿನ ಮಾತ್ರೆ {when} {time}, {medicine}.',
     'en-IN': 'Your next tablet is {when} at {time}: {medicine}.'
   },
   todayStatus: {
@@ -97,8 +97,8 @@ const SPOKEN = {
     'en-IN': 'You are {name}.'
   },
   timeNow: {
-    'hi-IN': 'अभी {time} बजे हैं।',
-    'kn-IN': 'ಈಗ {time} ಗಂಟೆ.',
+    'hi-IN': 'अभी {time} है।',
+    'kn-IN': 'ಈಗ {time}.',
     'en-IN': 'It is {time} now.'
   },
   companionGreeting: {

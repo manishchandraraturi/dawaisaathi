@@ -17,7 +17,7 @@ const { getDb, saveDb } = require('./store');
 const { classifyAll } = require('./intent');
 const { classifyWithGemini, chatFallback, isConfigured } = require('./gemini');
 const { renderPhrase, renderAlert, normaliseLang } = require('./phrases');
-const { answer, isCompanionQuery } = require('./companion');
+const { answer, isCompanionQuery, formatSpokenTime, capitaliseName } = require('./companion');
 
 const STT_MIN = 0.6;
 const CONFIRM_BELOW = 0.8;
@@ -207,9 +207,9 @@ function handleStart({ medicineId = null, lang } = {}) {
     doseId: dose.id,
     medicine: { id: medicine.id, name: medicine.name, colour: medicine.colour, shape: medicine.shape },
     greeting: renderPhrase('greeting', language, {
-      name: db.profile.elder.name,
+      name: capitaliseName(db.profile.elder.name),
       medicine: medicine.name,
-      time: formatTime(medicine.time)
+      time: formatSpokenTime(medicine.time, language)
     }),
     attempt: dose.attempts + 1,
     state: 'ASKED'
@@ -545,7 +545,11 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     const ans = answer([intent], { db, lang: language, vars }).text;
     const question = dose.awaitingConfirm
       ? renderPhrase('confirm', language).text
-      : renderPhrase('greeting', language, vars).text;
+      : renderPhrase('greeting', language, {
+          ...vars,
+          name: capitaliseName(db.profile.elder.name),
+          time: formatSpokenTime(medicine.time, language)
+        }).text;
     saveDb();
     return turnResponse({
       intent,
@@ -563,7 +567,11 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     const ans = answer([intent], { db, lang: language, vars }).text;
     const question = dose.awaitingConfirm
       ? renderPhrase('confirm', language).text
-      : renderPhrase('greeting', language, vars).text;
+      : renderPhrase('greeting', language, {
+          ...vars,
+          name: capitaliseName(db.profile.elder.name),
+          time: formatSpokenTime(medicine.time, language)
+        }).text;
     saveDb();
     return turnResponse({
       intent,

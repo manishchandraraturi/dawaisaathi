@@ -51,6 +51,45 @@ function stripLeadingZero(hhmm) {
   return String(hhmm || '').replace(/^0/, '');
 }
 
+function capitaliseName(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return '';
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function partOfDay(hour24, lang) {
+  if (lang === 'kn-IN') {
+    if (hour24 >= 4 && hour24 <= 11) return 'ಬೆಳಿಗ್ಗೆ';
+    if (hour24 >= 12 && hour24 <= 15) return 'ಮಧ್ಯಾಹ್ನ';
+    if (hour24 >= 16 && hour24 <= 18) return 'ಸಂಜೆ';
+    return 'ರಾತ್ರಿ';
+  }
+  if (hour24 >= 4 && hour24 <= 11) return 'सुबह';
+  if (hour24 >= 12 && hour24 <= 15) return 'दोपहर';
+  if (hour24 >= 16 && hour24 <= 18) return 'शाम';
+  return 'रात';
+}
+
+function formatSpokenTime(hhmm, lang = 'hi-IN') {
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm || '').trim());
+  if (!match) return String(hhmm || '');
+  const hour24 = Number(match[1]);
+  const minute = Number(match[2]);
+  const hour12 = hour24 % 12 || 12;
+  const language = normaliseLang(lang);
+
+  if (language === 'en-IN') {
+    const suffix = hour24 < 12 ? 'am' : 'pm';
+    return minute === 0 ? `${hour12} ${suffix}` : `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
+  }
+
+  const part = partOfDay(hour24, language);
+  if (language === 'kn-IN') {
+    return minute === 0 ? `${part} ${hour12} ಗಂಟೆ` : `${part} ${hour12} ಗಂಟೆ ${minute} ನಿಮಿಷ`;
+  }
+  return minute === 0 ? `${part} ${hour12} बजे` : `${part} ${hour12} बजकर ${minute} मिनट`;
+}
+
 function minutesOfDay(hhmm) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm || ''));
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
@@ -122,7 +161,7 @@ function answerForIntent(intent, ctx) {
       const when = (WHEN_WORDS[language] || WHEN_WORDS['en-IN'])[next.whenKey];
       return renderPhrase('nextTablet', language, {
         when,
-        time: next.time,
+        time: formatSpokenTime(next.medicine.time, language),
         medicine: next.medicine.name
       }).text;
     }
@@ -137,13 +176,13 @@ function answerForIntent(intent, ctx) {
     case 'WHO_ARE_YOU':
       return renderPhrase('whoAmI', language).text;
     case 'YOUR_NAME':
-      return renderPhrase('yourName', language, { name: elderName }).text;
+      return renderPhrase('yourName', language, { name: capitaliseName(elderName) }).text;
     case 'TIME_NOW':
-      return renderPhrase('timeNow', language, { time: currentIstTime(now) }).text;
+      return renderPhrase('timeNow', language, { time: formatSpokenTime(currentIstTime(now), language) }).text;
     case 'CONFUSED_WHICH':
       return renderPhrase('describe', language, vars).text;
     case 'GREETING':
-      return renderPhrase('companionGreeting', language, { name: elderName }).text;
+      return renderPhrase('companionGreeting', language, { name: capitaliseName(elderName) }).text;
     case 'THANKS':
       return renderPhrase('thanks', language).text;
     case 'HELP':
@@ -197,5 +236,7 @@ module.exports = {
   COMPANION_QUERY_INTENTS,
   nextScheduledMedicine,
   todayDoseStats,
-  formatMedicineList
+  formatMedicineList,
+  formatSpokenTime,
+  capitaliseName
 };

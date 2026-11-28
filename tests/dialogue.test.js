@@ -11,6 +11,7 @@ const assert = require('node:assert');
 const app = require('../server/index');
 const { resetDb, getDb, saveDb } = require('../server/lib/store');
 const { classifyWithGemini, chatFallback, validateChatReply } = require('../server/lib/gemini');
+const { formatSpokenTime } = require('../server/lib/companion');
 const {
   handleStart,
   handleTurn,
@@ -445,4 +446,12 @@ test('Phase 7.9 call/turn companion query repeats question without consuming att
   assert.strictEqual(compound.body.alert.type, 'STOCK_LOW');
   assert.strictEqual(compound.body.state, 'RETRY_SCHEDULED');
   assert.strictEqual(compound.body.attempt, 1);
+});
+
+test('Phase 7.9b F1 formatSpokenTime formats hi/kn/en times', () => {
+  assert.strictEqual(formatSpokenTime('21:00', 'hi-IN'), 'रात 9 बजे');
+  assert.strictEqual(formatSpokenTime('08:30', 'hi-IN'), 'सुबह 8 बजकर 30 मिनट');
+  assert.strictEqual(formatSpokenTime('21:00', 'en-IN'), '9 pm');
+  assert.strictEqual(formatSpokenTime('08:30', 'en-IN'), '8:30 am');
+  assert.strictEqual(formatSpokenTime('21:00', 'kn-IN'), 'ರಾತ್ರಿ 9 ಗಂಟೆ');
 });
