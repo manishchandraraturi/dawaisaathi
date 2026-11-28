@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c/7.2d UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
+- **Current phase:** Phase 7.3 — demo polish (7.2b/7.2c/7.2d/7.2e UI fidelity passes and 7.3.1 confidence + intent line done; 7.3.2 demo scripts next)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,25 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 03:25 IST (Phase 7.2e — slow organic drift for mic sparkles, no circular spin)
+- Done: the mic sparkle field no longer rotates. `@keyframes mic-sparkle-orbit` and the layer's `rotate()` are gone, and the 20 dots are split into two layers that drift on tiny non-circular paths right around the button.
+  - Layer 1 `.mic-sparkles` (dots at 55/13, 80/35, 83/76, 57/92, 24/90, 10/65, 11/38, 31/25, 63/17, 70/78): `mic-drift-a 14s ease-in-out infinite alternate` — `translate(0,0) → (3px,-2px) → (-2px,3px) → (2px,1px)`, opacity 0.55 → 1 → 0.72 → 0.85.
+  - Layer 2 `.mic-sparkles::before` (the other 10 dots): `mic-drift-b 19s ease-in-out -5s infinite alternate` — `(0,0) → (-3px,2px) → (2px,-3px) → (-1px,-2px)`, opacity 0.45 → 0.95 → 0.6 → 0.85.
+  - Both layers stay inside the same 136px circular `overflow: hidden` window, and `prefers-reduced-motion: reduce` freezes both (`animation: none; opacity: 1`).
+- Files touched: `public/css/components.css`, `docs/{TASKS,MEMORY}.md`.
+- Decisions (and why):
+  - Translate, never rotate: a rotation is what made the dust read as a spinning ring; four irregular `translate` stops on `alternate` trace an open, non-circular path, so the motion never closes a loop or returns to a recognisable position.
+  - 14s and 19s are coprime and the second layer starts with `-5s` delay, so the two paths drift apart and rejoin only every 266s — the field reads as random without any JS.
+  - Two layers exist because one element can hold only one `transform`: splitting the dots gives two independent paths *and* two independent opacity curves from pure CSS, with no wrapper element or `animation-composition`.
+  - Offsets are capped at 3px: the layer is clipped by its own `overflow: hidden` box, which moves with the `transform`, so nothing can be cut — 3px is also below perceptual "jump" distance at 1px dots.
+  - `.mic-sparkles` keeps its `width/height: 136px` + grid centring and only `::before` gets `inset: 0` (filling the 136px parent). Adding `inset: 0` to `.mic-sparkles` itself would over-constrain it against its explicit width, so `left: 0` would win and shove the ring 27px left of the mic.
+  - `::before` sits inside `.mic-sparkles`, so its opacity twinkle multiplies with the parent's (dimmest composite ≈ 0.25). Left as is — the dots are 1px dust on near-black, where a deeper dip reads as breathing — and recorded in a comment so it is not mistaken for a bug later.
+  - `@keyframes sparkle-twinkle` was deleted: both layers now carry their own opacity stops, so it had no remaining reference (dead code, RULES.md §8).
+- Bugs found / fixed: none.
+- Verified: `npm test` 37/37 (exit 0) · server already serving :3000, `/api/health` 200, and `/css/components.css` served from disk now contains `mic-drift-a` / `mic-drift-b` with no `mic-sparkle-orbit` and no `sparkle-twinkle` · browser at `#/` after a reload: console empty; `.mic-sparkles` and `.mic-sparkles::before` both report their drift animations, the layer's `transform` changes between samples while staying a pure translate (no rotation component), and both layer centres equal the mic centre.
+- Not verified: no screenshot of the drifting field (motion was confirmed from computed style and geometry), and the reduced-motion still frame was not exercised.
+- Next: 7.3.2 — four demo scripts, then Phase 8.
 
 ### Log entry — 2026-11-29 02:55 IST (Phase 7.2d — seamless ray-to-orb glow, tighter 3-ring mic, orbiting mic sparkles)
 - Done: the last three details of `refer.png` that were still off.
