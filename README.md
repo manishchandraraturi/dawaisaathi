@@ -1,5 +1,10 @@
 # DawaiSaathi — voice-first medicine reminder for elders in India
 
+| Voice Home | Dose History | Family Setup |
+|---|---|---|
+| ![Voice Home](docs/img/1.png) | ![Dose History](docs/img/2.png) | ![Family Setup](docs/img/3.png) |
+| Voice-first elder home with glowing orb, language switcher, reminder call, and mic. | Family alerts, spoken weekly adherence summary, and filterable dose log. | One-tap Speak setup, elder language, family contact, and medicine schedule. |
+
 The product **phones the elder**, speaks in their language (Hindi / Kannada / English), listens to a spoken reply ("haan, le li"), logs the dose, and alerts the family when something is wrong. No app, no typing, no login for the elder.
 
 **Round 2 prototype:** the phone call is simulated in the browser (mic + text-to-speech). Theme: Healthcare access.
