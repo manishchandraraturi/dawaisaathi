@@ -88,8 +88,10 @@
   --menu-border: rgba(255, 255, 255, 0.16);
 
   /* --- Typography (§5) -------------------------------------------------- */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
-    'Noto Sans Kannada', sans-serif;
+  /* Indic families come before the Latin system faces: without them the
+     Devanagari/Kannada glyphs resolve to a serif default on Windows/Android. */
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Kohinoor Devanagari',
+    'Kannada Sangam MN', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* --- Geometry (§2, §6) ------------------------------------------------ */
   --phone-w: 390px;

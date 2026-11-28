@@ -150,6 +150,12 @@ body {
   color: var(--text-1);
 }
 
+/* Devanagari and Kannada need more leading than Latin for their matras. */
+:lang(hi) .type-hero,
+:lang(kn) .type-hero {
+  line-height: 46px;
+}
+
 .type-prompt {
   font-size: 15px;
   line-height: 20px;
