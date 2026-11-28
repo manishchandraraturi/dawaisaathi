@@ -118,6 +118,17 @@ export function mount(outlet) {
   let refs = null;
   let wordSpans = [];
   let fallbackValue = '';
+  let lastMode = null;
+  let relayoutTimer = 0;
+
+  /* G2: the sparkle field is laid out around the orb, and the orb's box goes
+     from the idle size to the running one. Re-read it now, then once more after
+     the new shell has had a frame to settle. */
+  function relayoutDust() {
+    refs?.atmosphere?.relayout();
+    window.clearTimeout(relayoutTimer);
+    relayoutTimer = window.setTimeout(() => refs?.atmosphere?.relayout(), 350);
+  }
 
   async function selectLanguage(code) {
     const previous = getState().lang;
@@ -511,6 +522,11 @@ export function mount(outlet) {
       }
     }
 
+    if (mode !== lastMode) {
+      lastMode = mode;
+      relayoutDust();
+    }
+
     apply(state);
   }
 
@@ -547,6 +563,7 @@ export function mount(outlet) {
   return () => {
     unsubscribe();
     document.removeEventListener('keydown', onKeydown);
+    window.clearTimeout(relayoutTimer);
     refs?.atmosphere?.stop();
     // Leaving the screen (or the app) must never leave a call running.
     callFlow.stop();
