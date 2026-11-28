@@ -15,7 +15,7 @@
 
 const { getDb, saveDb } = require('./store');
 const { classifyAll } = require('./intent');
-const { classifyWithGemini } = require('./gemini');
+const { classifyWithGemini, chatFallback, isConfigured } = require('./gemini');
 const { renderPhrase, renderAlert, normaliseLang } = require('./phrases');
 const { answer, isCompanionQuery } = require('./companion');
 
@@ -705,7 +705,15 @@ async function handleInbound({ text = '', sttConfidence, lang } = {}) {
       ? 'STOPPED'
       : 'ASKED';
 
-  const reply = answer(intentNames, { db, lang: language, vars });
+  let reply = answer(intentNames, { db, lang: language, vars });
+  if (intent === 'UNKNOWN' && spoken && isConfigured()) {
+    reply = await chatFallback(spoken, language, {
+      schedule: {
+        elder: db.profile.elder.name,
+        medicines: db.medicines.map((m) => ({ name: m.name, time: m.time }))
+      }
+    });
+  }
   const alert = alerts[0] || null;
 
   saveDb();

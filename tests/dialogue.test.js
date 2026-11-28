@@ -10,7 +10,7 @@ const assert = require('node:assert');
 
 const app = require('../server/index');
 const { resetDb, getDb, saveDb } = require('../server/lib/store');
-const { classifyWithGemini } = require('../server/lib/gemini');
+const { classifyWithGemini, chatFallback, validateChatReply } = require('../server/lib/gemini');
 const {
   handleStart,
   handleTurn,
@@ -298,6 +298,12 @@ test('S16 no Gemini key — safely UNKNOWN, health shows gemini:false', async ()
 
     const health = await http('/api/health');
     assert.strictEqual(health.body.integrations.gemini, false);
+
+    const chat = await chatFallback('tell me a story', 'en-IN');
+    assert.strictEqual(chat.text, 'Sorry, I did not understand. You can ask: when is my next tablet.');
+    assert.strictEqual(validateChatReply('Take 500 mg now'), null);
+    assert.strictEqual(validateChatReply('x'.repeat(201)), null);
+    assert.strictEqual(validateChatReply('Good morning!'), 'Good morning!');
   } finally {
     if (saved !== undefined) process.env.GEMINI_API_KEY = saved;
   }

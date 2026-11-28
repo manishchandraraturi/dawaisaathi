@@ -9,11 +9,16 @@
  */
 
 const { INTENTS } = require('./intent');
+const { renderPhrase, normaliseLang } = require('./phrases');
 
 const DEFAULT_MODEL = 'gemini-2.5-flash';
 const TIMEOUT_MS = 4000;
+const CHAT_TIMEOUT_MS = 6000;
 const MAX_INPUT_CHARS = 300;
+const MAX_CHAT_REPLY = 200;
 const GEMINI_CONFIDENCE = 0.75;
+const DOSAGE_RE = /\b\d+\s?(mg|ml)\b/i;
+const LANG_LABEL = { 'hi-IN': 'Hindi', 'kn-IN': 'Kannada', 'en-IN': 'English' };
 
 const SYSTEM_PROMPT = [
   'You classify one short utterance from an elderly Indian person answering a medicine reminder.',
@@ -87,4 +92,63 @@ async function classifyWithGemini(text, lang) {
   }
 }
 
-module.exports = { classifyWithGemini, isConfigured, modelName };
+function validateChatReply(raw) {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean.length > MAX_CHAT_REPLY || DOSAGE_RE.test(clean)) return null;
+  return clean;
+}
+
+/**
+ * Open chat fallback for inbound UNKNOWN utterances when GEMINI_API_KEY is set.
+ * Never throws; always falls back to `notUnderstood` on missing key, timeout,
+ * error, or unsafe output (>200 chars or dosage units like mg/ml).
+ */
+async function chatFallback(text, lang, context = {}) {
+  const language = normaliseLang(lang);
+  const key = process.env.GEMINI_API_KEY;
+  const input = String(text === undefined || text === null ? '' : text).trim().slice(0, MAX_INPUT_CHARS);
+  if (!key || !input) return renderPhrase('notUnderstood', language);
+
+  const schedule = JSON.stringify(context.schedule || { medicines: [] });
+  const systemPrompt = `You are DawaiSaathi, a warm assistant for elderly people in India. Reply in ${
+    LANG_LABEL[language] || 'English'
+  }, at most 2 short sentences. Never give medical advice, dosing or diagnosis; for any health question say to ask the doctor and offer to tell the family. Never invent medicines or times: use only this JSON: ${schedule}. Plain text only.`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    modelName()
+  )}:generateContent`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      signal: controller.signal,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: input }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 120 }
+      })
+    });
+    if (!res.ok) {
+      console.error('[gemini] chat request failed', res.status);
+      return renderPhrase('notUnderstood', language);
+    }
+    const data = await res.json();
+    const clean = validateChatReply(data?.candidates?.[0]?.content?.parts?.[0]?.text);
+    if (!clean) {
+      console.error('[gemini] chat output rejected by safety guard');
+      return renderPhrase('notUnderstood', language);
+    }
+    return { text: clean, lang: language };
+  } catch (err) {
+    console.error('[gemini] chat fallback unavailable', err.message);
+    return renderPhrase('notUnderstood', language);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { classifyWithGemini, chatFallback, validateChatReply, isConfigured, modelName };
