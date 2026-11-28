@@ -308,6 +308,12 @@
   border-color: var(--border-ring);
 }
 
+/* Violet-accented round button: the "speak summary" control in Dose History. */
+.round-btn--accent {
+  border-color: var(--btn-accent-border);
+  background: linear-gradient(135deg, var(--btn-accent-1), var(--btn-accent-2));
+}
+
 .round-btn--bare {
   width: 32px;
   height: 32px;
@@ -418,15 +424,18 @@
   backdrop-filter: blur(12px);
 }
 
+/* Dose rows (§7.3): 72px glass cards, dimmer than the reply card, with a faint
+   violet bloom in the top-right corner. */
 .list-card {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 72px;
+  height: 72px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-list);
-  background: var(--surface-glass);
+  background: radial-gradient(80% 140% at 100% 0%, var(--card-tint-violet), transparent 60%),
+    linear-gradient(135deg, var(--glass-strong-top), var(--glass-strong-bottom));
   transition: background-color 120ms ease;
 }
 

@@ -84,6 +84,15 @@
   --glow-sweep-b: rgba(110, 50, 170, 0.16);
   --glow-core: rgba(124, 58, 237, 0.2);
 
+  /* --- Phase 7.2b: glass cards + accent button (U5) -------------------- */
+  --card-tint-warm: rgba(190, 120, 200, 0.22);
+  --card-tint-violet: rgba(139, 92, 246, 0.14);
+  --glass-strong-top: rgba(255, 255, 255, 0.075);
+  --glass-strong-bottom: rgba(255, 255, 255, 0.02);
+  --btn-accent-1: rgba(167, 139, 250, 0.55);
+  --btn-accent-2: rgba(124, 58, 237, 0.35);
+  --btn-accent-border: rgba(196, 181, 253, 0.45);
+
   /* --- Phase 7.1: frosted dropdown surface ----------------------------- */
   --menu-surface: rgba(18, 13, 32, 0.94);
   --menu-border: rgba(255, 255, 255, 0.16);

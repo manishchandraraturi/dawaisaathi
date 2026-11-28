@@ -22,7 +22,6 @@ const DUST_MAX_SIZE = 1.6;
 const BAND_END = { x: 0.45, y: 0.42 };
 const BAND_SIGMA = 0.14; // perpendicular spread, fraction of the screen width
 const BAND_SHARE = 0.85;
-const FADE_FROM = 0.32; // alpha starts dropping here (fraction of the height)
 
 /* A handful of larger, very faint dots give the field some depth. */
 const LARGE_DOTS = 8;
@@ -39,8 +38,8 @@ const FRAME_MS = 1000 / 60;
 /* Where dust may appear: the whole beam on Voice Home, the top quarter on the
    screens whose content starts higher. */
 const SCOPES = {
-  full: { yEnd: 0.46, bandY: BAND_END.y },
-  top: { yEnd: 0.25, bandY: 0.25 }
+  full: { yEnd: 0.46, bandY: BAND_END.y, fadeFrom: 0.32 },
+  top: { yEnd: 0.25, bandY: 0.25, fadeFrom: 0.17 }
 };
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -120,9 +119,9 @@ export function startDust(canvas, { scope = 'full' } = {}) {
     return { x: bx + (-dy / len) * offset, y: by + (dx / len) * offset };
   }
 
-  /* 1 inside the band, 0 past its fade — keeps the text zone clean. */
+  /* 1 inside the band, 0 from the scope's edge — keeps the text zone clean. */
   function fadeAt(y) {
-    return 1 - smooth(FADE_FROM * height, zone.yEnd * height, y);
+    return 1 - smooth(zone.fadeFrom * height, zone.yEnd * height, y);
   }
 
   function randomSize() {

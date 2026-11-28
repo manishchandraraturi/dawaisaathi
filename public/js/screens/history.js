@@ -106,6 +106,7 @@ export function mount(outlet) {
   title.append(el('span', 'type-pill-label', 'Dose History'));
 
   const summaryButton = roundButton('audio-lines', 'Speak weekly summary');
+  summaryButton.classList.add('round-btn--accent');
   summaryButton.addEventListener('click', speakSummary);
 
   top.append(backButton, title, summaryButton);

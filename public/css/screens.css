@@ -37,6 +37,9 @@
   align-items: center;
   gap: 6px;
   transform: translateX(-50%);
+  /* `left: 50%` leaves only half the bar as shrink-to-fit width, which wrapped
+     the running-state status pill onto two lines; the pill never wraps. */
+  white-space: nowrap;
 }
 
 .controls-row {
@@ -205,9 +208,15 @@
   color: var(--error);
 }
 
+/* Glass reply card (§7.2): a white glass sheet with a warm violet bloom in its
+   top-right corner, where the light comes in. */
 .reply-card {
   margin-top: var(--space-4);
   padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: radial-gradient(80% 120% at 100% 0%, var(--card-tint-warm), transparent 60%),
+    var(--surface-glass);
 }
 
 .reply-card--speaking {
