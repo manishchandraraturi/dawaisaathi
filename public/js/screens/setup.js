@@ -143,7 +143,7 @@ export function mount(outlet) {
   const scroll = el('div', 'scroll-area');
   scroll.append(elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
 
-  root.append(top, scroll);
+  root.append(el('div', 'screen-glow screen-glow--history'), top, scroll);
 
   // --- medicine rows ---------------------------------------------------
   function renderMedicineRows() {

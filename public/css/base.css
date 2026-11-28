@@ -85,23 +85,42 @@ body {
     linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%);
 }
 
-/* Diagonal light ray (§1, §4): the reference beam is warm at the corner edge
-   (dusty rose/golden-rose), turns mauve/plum through its middle and lands on deep
-   violet where it reaches the orb, then dies to pure black on the left and bottom.
-   The top-left corner is kept rigorously black — no purple haze. */
-.screen::before {
-  content: '';
+/* Screen layers, back to front: glow (0) → star-dust (0, painted after the
+   glow) → content (1). */
+.home > *,
+.call > *,
+.history > *,
+.setup > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Atmospheric glow (§1, §4): one soft layer per screen instead of a disc behind
+   the orb. The ray enters at the top-right corner, travels the 222° diagonal and
+   lands behind the orb's upper right; being blurred, it has no visible ring, and
+   nothing reaches the top-left corner, which stays pure black. */
+.screen-glow {
   position: absolute;
   inset: 0;
   z-index: 0;
-  /* Top-left is rigorously black — no gradient bleeds left. */
-  background: radial-gradient(22% 15% at 100% 0%, var(--ray-hot), transparent 72%),
-    radial-gradient(34% 24% at 96% 2%, var(--ray-warm), transparent 68%),
-    radial-gradient(42% 30% at 80% 12%, var(--ray-plum), transparent 64%),
-    radial-gradient(62% 40% at 60% 20%, var(--ray-violet), transparent 72%),
-    linear-gradient(214deg, var(--ray-core) 0%, var(--ray-soft) 16%, transparent 44%);
-  mix-blend-mode: screen;
   pointer-events: none;
+  opacity: var(--glow-opacity, 1);
+  filter: blur(14px);
+  background: radial-gradient(70% 38% at 100% 2%, var(--glow-ray-a) 0%, var(--glow-ray-b) 38%, var(--glow-ray-c) 62%, transparent 80%),
+    linear-gradient(222deg, var(--glow-sweep-a) 0%, var(--glow-sweep-b) 28%, transparent 52%),
+    radial-gradient(34% 22% at 80% 36%, var(--glow-core), transparent 70%);
+  /* The 222° sweep runs corner to corner, so on its own it would leave a faint
+     haze in the top-left; fading the left side out keeps that corner pure #000. */
+  -webkit-mask-image: linear-gradient(100deg, transparent 4%, #000 40%);
+  mask-image: linear-gradient(100deg, transparent 4%, #000 40%);
+}
+
+/* Dose History: the same light sits lower, over the search bar, and is gone by
+   the first list card. */
+.screen-glow--history {
+  background: radial-gradient(70% 38% at 60% 22%, var(--glow-ray-a) 0%, var(--glow-ray-b) 38%, var(--glow-ray-c) 62%, transparent 80%),
+    linear-gradient(222deg, var(--glow-sweep-a) 0%, var(--glow-sweep-b) 28%, transparent 52%),
+    radial-gradient(34% 22% at 80% 36%, var(--glow-core), transparent 70%);
 }
 
 .dust {

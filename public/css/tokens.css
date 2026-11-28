@@ -76,6 +76,14 @@
   --orb-ring-glow: rgba(139, 92, 246, 0.35);
   --orb-ring-inner: rgba(139, 92, 246, 0.22);
 
+  /* --- Phase 7.2b: screen glow (U3; opacity is the knob) --------------- */
+  --glow-ray-a: rgba(176, 108, 214, 0.5);
+  --glow-ray-b: rgba(122, 58, 180, 0.32);
+  --glow-ray-c: rgba(60, 20, 110, 0.14);
+  --glow-sweep-a: rgba(150, 90, 200, 0.3);
+  --glow-sweep-b: rgba(110, 50, 170, 0.16);
+  --glow-core: rgba(124, 58, 237, 0.2);
+
   /* --- Phase 7.1: frosted dropdown surface ----------------------------- */
   --menu-surface: rgba(18, 13, 32, 0.94);
   --menu-border: rgba(255, 255, 255, 0.16);

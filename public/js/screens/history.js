@@ -144,7 +144,8 @@ export function mount(outlet) {
   const sections = el('div');
 
   scroll.append(alertsBox, summarySection, sections);
-  root.append(top, searchRow, scroll);
+  // History light sits lower (over the search bar), so it takes its own variant.
+  root.append(el('div', 'screen-glow screen-glow--history'), top, searchRow, scroll);
 
   // --- rendering -------------------------------------------------------
   function statusChip(status) {

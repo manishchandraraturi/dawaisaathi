@@ -258,6 +258,8 @@ export function mount(outlet) {
   function buildIdle(state) {
     const copy = COPY[state.lang] || COPY['en-IN'];
     const root = el('div', 'home');
+    // Atmosphere layer: the corner ray, painted under all content.
+    const glow = el('div', 'screen-glow');
     const top = el('div', 'topbar');
 
     const historyButton = roundButton('history', 'Open dose history');
@@ -295,7 +297,7 @@ export function mount(outlet) {
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
 
-    root.append(top, body, fallback.form, controls.controls);
+    root.append(glow, top, body, fallback.form, controls.controls);
 
     return {
       root,
@@ -313,6 +315,7 @@ export function mount(outlet) {
   function buildCall(state) {
     const copy = COPY[state.lang] || COPY['en-IN'];
     const root = el('div', 'call');
+    const glow = el('div', 'screen-glow');
     const top = el('div', 'topbar');
 
     const statusPill = el('div', 'pill pill--label topbar__center');
@@ -364,7 +367,7 @@ export function mount(outlet) {
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
 
-    root.append(orbHost, content, fallback.form, controls.controls);
+    root.append(glow, orbHost, content, fallback.form, controls.controls);
 
     return {
       root,
