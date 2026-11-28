@@ -15,7 +15,7 @@
 
 /* --- U6 knobs: the only tuning values; change these, not the maths ------ */
 export const DUST_COUNT = 240;
-export const DUST_MAX_ALPHA = 0.9;
+export const DUST_MAX_ALPHA = 0.8;
 export const DUST_MAX_SIZE = 1.6;
 
 /* Band: from just past the top-right corner to the middle of the screen. */

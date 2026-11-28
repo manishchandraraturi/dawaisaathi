@@ -21,9 +21,9 @@ export const ORB_STATES = ['idle', 'listening', 'thinking', 'speaking', 'error']
 
 /* --- U6 knobs: the only tuning values; change these, not the maths ------ */
 export const ORB_FLOW_SPEED = 0.5;
-export const ORB_RIM_STRENGTH = 1.0;
+export const ORB_RIM_STRENGTH = 1.25;
 export const ORB_DARKNESS = 1.0;
-export const ORB_STREAKS = 0.65;
+export const ORB_STREAKS = 0.85;
 
 /* How much faster the flow runs while the call is active. */
 const STATE_SPEED = { idle: 1, listening: 1.8, thinking: 3.2, speaking: 1.4, error: 1 };
