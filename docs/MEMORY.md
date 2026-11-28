@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.5.2 complete: Voice Setup route, UI Phase 7.5.1 complete: voice-setup parser wrap-up): WRONG_PERSON intent, Tamil/Telugu yes-no, /api rate limiter, D-14 tap-to-interrupt, CHANGELOG, 44/44 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.6.2 complete: Speak setup button + confirmation UI rendered on `#/setup`, med Time column widened; 52/52 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,14 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 18:50 IST (Phase 7.6.2 — Speak setup UI + med Time column fix)
+- Done: fixed two verified UI bugs on `#/setup`:
+  - `public/js/screens/setup.js`: rendered full-width `#speak-setup-btn` (`btn-ghost`) and hidden `#voice-setup-confirm` at the top of `.setup__body` above the Elder card; wired `stt.js` (`en-IN`, graceful toast on unsupported/denied/silence) -> `POST /api/setup/parse` -> `textContent`-only confirmation box with **Yes, save** (`PUT /api/profile`, re-render, hide, toast) and **No, discard** (hide, `cancelTTS()`) while speaking `confirmText` via `tts.js` (`en-IN`). Fixed undeclared `confirmationBlock`/`confirmationText` references and omitted empty `instructions` so `PUT /api/profile` validation passes.
+  - `public/css/screens.css`: widened `.med-row__top` from `1fr 96px` to `1fr 124px` and moved `input[type="time"]` rules from `.med-row__bottom` to `.med-row__top input[type="time"]` (`min-width: 0; padding: 0 10px; font-variant-numeric: tabular-nums;`), plus `.setup__speak` and `.setup__confirm*` layout styles.
+- Files touched: `public/js/screens/setup.js`, `public/css/screens.css`, `docs/MEMORY.md`.
+- Bugs found / fixed: (1) `speakButton` was created but never appended to `.setup__body` and `handleSpeakSetup()` referenced undeclared variables; (2) `input[type="time"]` lived in `.med-row__top` (`96px`), clipping `08:00` at 390px while rules sat on `.med-row__bottom`.
+- Next: Phase 8 submission checks (clean-clone, friend test, pitch deck, demo video).
 
 ### Log entry — 2026-11-29 07:40 IST (Phase 7.4.3 — intent tests, D-14 tap-to-interrupt, README note)
 - Done: closed the test/docs gap for the 7.4.1 voice work and recorded the barge-in decision.

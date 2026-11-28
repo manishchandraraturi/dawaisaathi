@@ -69,10 +69,16 @@ export function mount(outlet) {
 
   top.append(backButton, title, el('div', 'topbar__spacer'));
 
-  // --- speak setup button ------------------------------------------------
-  const speakButton = el('button', 'btn-ghost', 'Speak setup');
+  // --- speak setup button & confirmation -------------------------------
+  let activeRecognizer = null;
+  const speakButton = el('button', 'btn-ghost setup__speak', 'Speak setup');
+  speakButton.id = 'speak-setup-btn';
   speakButton.type = 'button';
   speakButton.addEventListener('click', handleSpeakSetup);
+
+  const voiceConfirm = el('div', 'glass-card setup-card setup__confirm');
+  voiceConfirm.id = 'voice-setup-confirm';
+  voiceConfirm.hidden = true;
 
   // --- elder card --------------------------------------------------------
   const elderCard = card('Elder');
@@ -160,8 +166,8 @@ export function mount(outlet) {
   saveButton.addEventListener('click', save);
   actions.append(saveButton);
 
-  const scroll = el('div', 'scroll-area');
-  scroll.append(elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
+  const scroll = el('div', 'scroll-area setup__body');
+  scroll.append(speakButton, voiceConfirm, elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
 
   const atmosphere = createAtmosphere('top');
   root.append(atmosphere.el, top, scroll);
@@ -309,149 +315,108 @@ export function mount(outlet) {
 
   // --- speak setup -----------------------------------------------------
   async function handleSpeakSetup() {
-    // Step 1: Listen for one utterance using STT
-    const sttResult = await new Promise((resolve) => {
-      listenOnce({
-        lang: 'en-IN',
-        onStart: () => {
-          // recognition started
-        },
-        onInterim: (text) => {
-          // update nothing during recognition
-        },
-        onFinal: (result) => {
-          resolve(result.text || '');
-        },
-        onSilence: () => {
-          resolve('');
-        },
-        onError: (code) => {
-          // unsupported or permission denied
-          resolve('');
-        }
+    speakButton.disabled = true;
+    speakButton.textContent = 'Listening…';
+    let sttOutcome;
+    try {
+      sttOutcome = await new Promise((resolve) => {
+        activeRecognizer = listenOnce({
+          lang: 'en-IN',
+          onFinal: (result) => resolve({ text: result.text || '' }),
+          onSilence: () => resolve({ error: 'no-speech' }),
+          onError: (code) => resolve({ error: code || 'unsupported' })
+        });
       });
-    });
+    } finally {
+      activeRecognizer = null;
+      speakButton.disabled = false;
+      speakButton.textContent = 'Speak setup';
+    }
+    if (disposed) return;
 
-    // If STT returned empty (unsupported, denied, or no speech), show toast and stop
-    if (!sttResult || sttResult.trim().length === 0) {
-      showToast('No speech heard. Please try again.', 'error');
+    const spoken = String(sttOutcome?.text || '').trim();
+    if (!spoken) {
+      const code = sttOutcome?.error;
+      const msg = code === 'unsupported'
+        ? 'Speech recognition is not supported in this browser.'
+        : (code === 'not-allowed' || code === 'service-not-allowed')
+          ? 'Microphone permission denied.'
+          : 'No speech heard. Please try again.';
+      showToast(msg, 'error');
       return;
     }
 
-    // Step 2: Send transcript to POST /api/setup/parse
-    let parseResult = null;
+    let parseResult;
     try {
-      const parseResp = await fetch('/api/setup/parse', {
+      const resp = await fetch('/api/setup/parse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: sttResult.trim() })
+        body: JSON.stringify({ text: spoken })
       });
-      if (!parseResp.ok) {
-        const errBody = await parseResp.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || `HTTP ${parseResp.status}`);
-      }
-      parseResult = await parseResp.json();
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      parseResult = await resp.json();
     } catch (err) {
       console.error('[setup] parse request failed', err);
       showToast('Could not parse setup text.', 'error');
       return;
     }
+    if (disposed) return;
 
-    // Step 3: Display confirmation block
-    // Hide any existing confirmation block first
-    if (confirmationBlock) {
-      confirmationBlock.remove();
-      confirmationBlock = null;
-    }
+    const confirmText = parseResult.confirmText || '';
+    const confirmLine = el('p', 'setup__confirm-text', confirmText);
+    const confirmActions = el('div', 'setup__confirm-actions');
 
-    confirmationText = parseResult.confirmText || '';
-
-    confirmationBlock = el('div', 'confirmation-dialog');
-    confirmationBlock.textContent = ''; // zero innerHTML
-
-    // confirmationText line
-    const confirmLine = el('p', 'confirmation-text');
-    confirmLine.textContent = confirmationText;
-    confirmationBlock.append(confirmLine);
-
-    // Yes, save button
     const yesButton = el('button', 'btn-primary', 'Yes, save');
     yesButton.type = 'button';
     yesButton.addEventListener('click', async () => {
-      // Merge parsed elder + medicines into profile and save via PUT /api/profile
-      const elderNameVal = parseResult.elder?.name || elderName.value.trim() || 'Papa';
-      const languageVal = parseResult.elder?.language || languageSelect.value || 'hi-IN';
-
-      // Build medicines array from parsed result
-      const meds = (parseResult.medicines || []).map((med) => ({
-        name: med.name || '',
-        time: med.time || '08:00',
-        instructions: med.instructions || ''
-      }));
-
-      // If no medicines parsed, keep existing
-      const finalMeds = meds.length > 0 ? meds : medicines;
-
-      // Build profile payload
+      yesButton.disabled = true;
+      const parsedMeds = (parseResult.medicines || []).map((med) => {
+        const item = { name: String(med.name || '').trim() || 'Medicine', time: med.time || '08:00', colour: 'white', shape: 'round' };
+        if (String(med.instructions || '').trim()) item.instructions = String(med.instructions).trim();
+        return item;
+      });
+      const familyObj = {};
+      if (familyName.value.trim()) familyObj.name = familyName.value.trim();
+      if (familyRelation.value.trim()) familyObj.relation = familyRelation.value.trim();
       const payload = {
         profile: {
-          elder: { name: elderNameVal, language: languageVal },
-          family: { name: familyName.value.trim(), relation: familyRelation.value.trim() }
+          elder: {
+            name: parseResult.elder?.name || elderName.value.trim() || 'Papa',
+            language: parseResult.elder?.language || languageSelect.value || 'hi-IN'
+          },
+          ...(Object.keys(familyObj).length ? { family: familyObj } : {})
         },
-        medicines: finalMeds,
+        medicines: parsedMeds.length ? parsedMeds : medicines,
         settings: { demoMode: demoInput.checked }
       };
-
       try {
         const data = await api.updateProfile(payload);
-        setState({
-          profile: data.profile,
-          medicines: data.medicines,
-          settings: data.settings,
-          lang: data.profile.elder.language
-        });
+        setState({ profile: data.profile, medicines: data.medicines, settings: data.settings, lang: data.profile.elder.language });
         document.documentElement.lang = data.profile.elder.language;
         fillForm(data);
+        voiceConfirm.hidden = true;
+        voiceConfirm.replaceChildren();
+        cancelTTS();
         showToast('Saved.');
-        // Hide confirmation block
-        if (confirmationBlock) {
-          confirmationBlock.remove();
-          confirmationBlock = null;
-        }
       } catch (err) {
         console.error('[setup] profile save failed', err);
         showToast(err.message || 'Could not save profile.', 'error');
+        yesButton.disabled = false;
       }
     });
-    confirmationBlock.append(yesButton);
 
-    // No, discard button
     const noButton = el('button', 'btn-ghost', 'No, discard');
     noButton.type = 'button';
     noButton.addEventListener('click', () => {
-      // Hide confirmation block and cancel TTS
-      if (confirmationBlock) {
-        confirmationBlock.remove();
-        confirmationBlock = null;
-      }
-      // Cancel any speaking TTS
+      voiceConfirm.hidden = true;
+      voiceConfirm.replaceChildren();
       cancelTTS();
     });
-    confirmationBlock.append(noButton);
 
-    // Speak confirmText aloud in en-IN using tts.js
-    speak(confirmationText, {
-      lang: 'en-IN',
-      onEnd: () => {
-        // TTS finished, block stays visible for user to read
-      }
-    });
-
-    // Insert confirmation block after the top bar, before the elder card
-    const topElement = document.querySelector('.topbar');
-    if (topElement && !confirmationBlock.parentNode) {
-      topElement.parentNode.insertBefore(confirmationBlock, topElement.nextSibling);
-    }
+    confirmActions.append(yesButton, noButton);
+    voiceConfirm.replaceChildren(confirmLine, confirmActions);
+    voiceConfirm.hidden = false;
+    speak(confirmText, { lang: 'en-IN' });
   }
 
   // --- reset demo ------------------------------------------------------
@@ -475,6 +440,8 @@ export function mount(outlet) {
 
   return () => {
     disposed = true;
+    if (activeRecognizer) activeRecognizer.cancel();
+    cancelTTS();
     atmosphere.stop();
   };
 }
