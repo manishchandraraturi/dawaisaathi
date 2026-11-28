@@ -77,9 +77,9 @@ const SPOKEN = {
     'en-IN': 'Your next tablet is {when} at {time}: {medicine}.'
   },
   todayStatus: {
-    'hi-IN': 'आज {total} में से {taken} दवाइयाँ ली हैं।',
-    'kn-IN': 'ಇಂದು {total} ರಲ್ಲಿ {taken} ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ.',
-    'en-IN': 'Today you have taken {taken} of {total} tablets.'
+    'hi-IN': 'आज {total} में से {taken} दवाइयाँ ली हैं, {remaining} बाकी हैं।',
+    'kn-IN': 'ಇಂದು {total} ರಲ್ಲಿ {taken} ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ, {remaining} ಬಾಕಿ ಇದೆ.',
+    'en-IN': 'Today you have taken {taken} of {total} tablets, {remaining} left.'
   },
   medicineList: {
     'hi-IN': 'आपकी दवाइयाँ: {list}।',

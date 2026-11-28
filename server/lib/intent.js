@@ -189,12 +189,26 @@ const RULES = [
     phrases: [
       'आज कितनी',
       'कितनी गोली ली',
+      'और कितनी',
+      'कितनी बाकी',
+      'बाकी है',
+      'लेनी बाकी',
+      'कितनी और',
       'aaj kitni',
       'kitni goli li',
+      'aur kitni',
+      'kitni baaki',
+      'baaki hai',
       'did i take',
       'have i taken',
       'how many tablets',
-      'ಇಂದು ಎಷ್ಟು'
+      'how many left',
+      'how many more',
+      'remaining',
+      'what is left',
+      'ಇಂದು ಎಷ್ಟು',
+      'ಇನ್ನೂ ಎಷ್ಟು',
+      'ಬಾಕಿ'
     ]
   },
   {

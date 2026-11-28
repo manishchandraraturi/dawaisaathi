@@ -27,6 +27,7 @@ const REAL_RETRY_SEC = 900;
 // A caregiver answering "he is sleeping" is not a missed dose attempt: wait half
 // an hour before trying again, so the elder is awake when the phone rings.
 const WRONG_PERSON_RETRY_SEC = 1800;
+const SIDE_QUESTION_INTENTS = ['TODAY_STATUS', 'NEXT_TABLET', 'WHICH_MEDICINES'];
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
@@ -388,11 +389,14 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
   }
 
   // Medium confidence on "taken" asks "sahi?" before writing anything.
-  if (intent === 'DOSE_TAKEN' && stt < CONFIRM_BELOW && !dose.awaitingConfirm) {
+  const hasTaken = intent === 'DOSE_TAKEN' || (intentNames.includes('DOSE_TAKEN') && SIDE_QUESTION_INTENTS.includes(intent));
+  const sideQuestion = hasTaken ? SIDE_QUESTION_INTENTS.find((name) => intentNames.includes(name)) : null;
+
+  if (hasTaken && stt < CONFIRM_BELOW && !dose.awaitingConfirm) {
     dose.awaitingConfirm = true;
     saveDb();
     return turnResponse({
-      intent,
+      intent: 'DOSE_TAKEN',
       intentConfidence,
       sttConfidence: stt,
       reply: renderPhrase('confirm', language),
@@ -402,7 +406,7 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     });
   }
 
-  if (intent === 'DOSE_TAKEN') {
+  if (hasTaken) {
     // Reaching here means either a clear "yes" (>= 0.8) or the yes/no answer to
     // the confirm question (>= STT_MIN). Nothing below STT_MIN got this far.
     dose.status = 'taken';
@@ -410,12 +414,17 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     dose.confirmedAt = nowIso();
     dose.awaitingConfirm = false;
     dose.repromptUsed = false;
+    let reply = renderPhrase('taken', language);
+    if (sideQuestion) {
+      const sideReply = answer([sideQuestion], { db, lang: language, vars }).text;
+      if (sideReply) reply = { text: `${reply.text} ${sideReply}`, lang: language };
+    }
     saveDb();
     return turnResponse({
-      intent,
+      intent: sideQuestion ? intent : 'DOSE_TAKEN',
       intentConfidence,
       sttConfidence: stt,
-      reply: renderPhrase('taken', language),
+      reply,
       state: 'TAKEN',
       dose,
       end: true

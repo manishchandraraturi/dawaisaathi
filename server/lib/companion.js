@@ -167,7 +167,11 @@ function answerForIntent(intent, ctx) {
     }
     case 'TODAY_STATUS': {
       const stats = todayDoseStats(doseEvents, now);
-      return renderPhrase('todayStatus', language, { taken: stats.taken, total: stats.total }).text;
+      return renderPhrase('todayStatus', language, {
+        taken: stats.taken,
+        total: stats.total,
+        remaining: Math.max(0, stats.total - stats.taken)
+      }).text;
     }
     case 'WHICH_MEDICINES': {
       const list = formatMedicineList(medicines);
