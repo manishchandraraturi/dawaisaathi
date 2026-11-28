@@ -114,6 +114,25 @@
   line-height: 20px;
 }
 
+.home__hint {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.home__banner {
+  margin-top: var(--space-3);
+  height: auto;
+  min-height: 32px;
+  padding: 6px 14px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
 .text-fallback {
   display: flex;
   gap: var(--space-2);

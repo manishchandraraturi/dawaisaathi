@@ -24,6 +24,8 @@ const COPY = {
   'hi-IN': {
     title: 'आज मैं कैसे मदद करूँ?',
     prompt: 'कुछ बोलिए',
+    demoHint: 'माइक नहीं है? ⋯ → Demo scripts खोलें',
+    noMicBanner: 'ब्राउज़र माइक उपलब्ध नहीं · ⋯ → Demo scripts खोलें',
     listening: 'दवाई साथी सुन रही है',
     thinking: 'दवाई साथी सोच रही है',
     speaking: 'दवाई साथी बोल रही है'
@@ -31,6 +33,8 @@ const COPY = {
   'kn-IN': {
     title: 'ಇಂದು ನಾನು ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?',
     prompt: 'ಏನಾದರೂ ಹೇಳಿ',
+    demoHint: 'ಮೈಕ್ ಇಲ್ಲವೇ? ⋯ → Demo scripts ತೆರೆಯಿರಿ',
+    noMicBanner: 'ಬ್ರೌಸರ್ ಮೈಕ್ ಲಭ್ಯವಿಲ್ಲ · ⋯ → Demo scripts ತೆರೆಯಿರಿ',
     listening: 'ದವಾಯಿ ಸಾಥಿ ಕೇಳುತ್ತಿದೆ',
     thinking: 'ದವಾಯಿ ಸಾಥಿ ಯೋಚಿಸುತ್ತಿದೆ',
     speaking: 'ದವಾಯಿ ಸಾಥಿ ಮಾತನಾಡುತ್ತಿದೆ'
@@ -38,6 +42,8 @@ const COPY = {
   'en-IN': {
     title: 'How can I help you today?',
     prompt: 'Say Something',
+    demoHint: 'No mic? Open ⋯ → Demo scripts',
+    noMicBanner: 'No browser mic · Open ⋯ → Demo scripts',
     listening: 'DawaiSaathi is Listening',
     thinking: 'DawaiSaathi is Thinking',
     speaking: 'DawaiSaathi is Speaking'
@@ -339,7 +345,11 @@ export function mount(outlet) {
 
     const body = el('div', 'home__body');
     const orb = withAura(createOrb({ size: 140 }));
-    body.append(orb.el, el('h1', 'type-hero home__title', copy.title), el('p', 'home__prompt', copy.prompt));
+    const hint = isSttSupported()
+      ? el('p', 'home__hint', copy.demoHint)
+      : el('div', 'pill pill--label home__banner', copy.noMicBanner);
+    if (!isSttSupported()) hint.setAttribute('role', 'status');
+    body.append(orb.el, el('h1', 'type-hero home__title', copy.title), el('p', 'home__prompt', copy.prompt), hint);
 
     const fallback = buildTextFallback(state.textFallbackOpen);
     const controls = buildControls(state);
