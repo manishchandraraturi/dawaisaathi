@@ -109,6 +109,7 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 [x] **7.6.1** restore Speak setup button, fix time input clip, polish confirmText
 [x] **7.5.2** Voice Setup route, UI & wrap-up/
 - [x] **7.9** Elder Companion (C1–C6): 12 companion intents, `classifyAll`, grounded `companion.js`, multi-intent inbound/turn, `AUTO_LISTEN_AFTER_REPLY`, guarded Gemini `chatFallback`, 58/58 tests passing
+- [x] **7.9b** Companion Polish (F1–F6): `formatSpokenTime`, `askAgain`, `DOSE_TAKEN` + side question, assistant-name queries, wider `MEDICAL_QUESTION`, Indic speech normalization, 61/61 tests passing
 **Done when:** TESTING.md final checklist 100% ticked.
 
 ## Phase 8 — Submission Package

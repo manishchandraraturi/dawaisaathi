@@ -97,10 +97,10 @@ Tamil/Telugu yes-no fallback words: `aamam`/`ஆமாம்` → `DOSE_TAKEN`, 
 
 Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/no/not/didn't) **and** a taken-word → `DOSE_NOT_YET`.
 
-## Spoken lines (lib/phrases.js) — `{name}` elder name, `{medicine}`, `{time}` (e.g. "8:00"), `{colour}`, `{shape}`
+## Spoken lines (lib/phrases.js) — `{name}` elder name (capitalised when spoken), `{medicine}`, `{time}` (spoken via `formatSpokenTime`), `{when}`, `{taken}`, `{total}`, `{remaining}`, `{list}`, `{colour}`, `{shape}`
 | Key | hi-IN | kn-IN | en-IN |
 |---|---|---|---|
-| greeting | नमस्ते {name}, मैं आपकी दवाई साथी बोल रही हूँ। {time} बजे हैं। {medicine} का समय है। आपने ले ली? | ನಮಸ್ಕಾರ {name}, ನಾನು ನಿಮ್ಮ ದವಾಯಿ ಸಾಥಿ. {time} ಆಗಿದೆ. {medicine} ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ. ತೆಗೆದುಕೊಂಡಿರಾ? | Namaste {name}, this is your medicine companion. It is {time}. Time for your {medicine}. Did you take it? |
+| greeting | नमस्ते {name}, मैं आपकी दवाई साथी बोल रही हूँ। अभी {time} है। {medicine} का समय है। आपने ले ली? | ನಮಸ್ಕಾರ {name}, ನಾನು ನಿಮ್ಮ ದವಾಯಿ ಸಾಥಿ. ಈಗ {time}. {medicine} ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ. ತೆಗೆದುಕೊಂಡಿರಾ? | Namaste {name}, this is your medicine companion. It is {time}. Time for your {medicine}. Did you take it? |
 | taken | बहुत अच्छा। धन्यवाद। | ತುಂಬಾ ಒಳ್ಳೆಯದು. ಧನ್ಯವಾದ. | Very good. Thank you. |
 | retry | ठीक है, थोड़ी देर बाद फिर फोन करूँगी। | ಸರಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. | Okay, I will call again in a little while. |
 | repeat | आवाज़ साफ़ नहीं आ रही। हाँ या ना में बताइए। | ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ. | I could not hear clearly. Please say yes or no. |
@@ -112,4 +112,18 @@ Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/n
 | unknown | मैं सुन रही हूँ। हाँ या ना बोलिए। | ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ. | I am listening. Please say yes or no. |
 | unconfirmed | ठीक है, मैं घरवालों को बता दूँगी कि पक्का नहीं हुआ। | ಸರಿ, ಖಚಿತವಾಗಲಿಲ್ಲ ಎಂದು ಮನೆಯವರಿಗೆ ತಿಳಿಸುತ್ತೇನೆ. | Okay, I will let your family know it was not confirmed. |
 | wrongPerson | ठीक है, मैं थोड़ी देर बाद फिर फोन करूँगी। | ಸರಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. | Okay, I will call back shortly. |
+| nextTablet | अगली दवाई {when} {time}, {medicine}। | ಮುಂದಿನ ಮಾತ್ರೆ {when} {time}, {medicine}. | Your next tablet is {when} at {time}: {medicine}. |
+| todayStatus | आज {total} में से {taken} दवाइयाँ ली हैं, {remaining} बाकी हैं। | ಇಂದು {total} ರಲ್ಲಿ {taken} ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ, {remaining} ಬಾಕಿ ಇದೆ. | Today you have taken {taken} of {total} tablets, {remaining} left. |
+| medicineList | आपकी दवाइयाँ: {list}। | ನಿಮ್ಮ ಮಾತ್ರೆಗಳು: {list}. | Your medicines: {list}. |
+| whoAmI | मैं दवाई साथी हूँ। मैं आपको दवाई याद दिलाती हूँ। | ನಾನು ದವಾಯಿ ಸಾಥಿ. ನಾನು ನಿಮಗೆ ಮಾತ್ರೆ ನೆನಪಿಸುತ್ತೇನೆ. | I am DawaiSaathi. I remind you about your medicines. |
+| yourName | आप {name} हैं। | ನೀವು {name}. | You are {name}. |
+| timeNow | अभी {time} है। | ಈಗ {time}. | It is {time} now. |
+| companionGreeting | नमस्ते {name}। मैं सुन रही हूँ। | ನಮಸ್ಕಾರ {name}. ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ. | Namaste {name}. I am listening. |
+| thanks | कोई बात नहीं। | ಪರವಾಗಿಲ್ಲ. | You are welcome. |
+| help | आप पूछ सकते हैं: अगली दवाई कब है, या कहिए तबीयत ठीक नहीं है। | ನೀವು ಕೇಳಬಹುದು: ಮುಂದಿನ ಮಾತ್ರೆ ಯಾವಾಗ, ಅಥವಾ ಆರೋಗ್ಯ ಸರಿಯಿಲ್ಲ ಎಂದು ಹೇಳಿ. | You can ask: when is my next tablet, or say you are not feeling well. |
+| notUnderstood | माफ़ कीजिए, समझ नहीं आया। आप पूछ सकते हैं: अगली दवाई कब है। | ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ನೀವು ಕೇಳಬಹುದು: ಮುಂದಿನ ಮಾತ್ರೆ ಯಾವಾಗ. | Sorry, I did not understand. You can ask: when is my next tablet. |
+| medicalRefusal | यह डॉक्टर से पूछना ठीक रहेगा। मैं घरवालों को बता दूँ? | ಇದನ್ನು ವೈದ್ಯರನ್ನು ಕೇಳುವುದು ಒಳ್ಳೆಯದು. ಮನೆಯವರಿಗೆ ತಿಳಿಸಲೇ? | Please ask your doctor about this. Shall I tell your family? |
+| messageFamily | ठीक है, घरवालों को बता दूँगी। | ಸರಿ, ಮನೆಯವರಿಗೆ ತಿಳಿಸುತ್ತೇನೆ. | Okay, I will tell your family. |
+| callRequest | ठीक है, घरवालों से कह दूँगी कि आपको फोन करें। | ಸರಿ, ನಿಮಗೆ ಕರೆ ಮಾಡಲು ಮನೆಯವರಿಗೆ ಹೇಳುತ್ತೇನೆ. | Okay, I will ask your family to call you. |
+| askAgain | आपने {medicine} ले ली? | ನೀವು {medicine} ತೆಗೆದುಕೊಂಡಿರಾ? | Did you take your {medicine}? |
 Family alert messages (English only): `MISSED_DOSE` "{name} missed the {time} {medicine} after 3 calls." · `EMERGENCY` "{name} said they feel unwell: \"{transcript}\". Please call now." · `STOCK_LOW` "{name} says the {medicine} is finishing." · `STOP_REQUESTED` "{name} asked to stop reminder calls." · `UNCONFIRMED` "Could not confirm if {name} took the {medicine}." · `FAMILY_MESSAGE` "{name} sent a message: \"{transcript}\"." · `CALL_REQUEST` "{name} asked you to call them."

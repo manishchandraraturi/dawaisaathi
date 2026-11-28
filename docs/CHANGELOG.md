@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per completed phase** (and per release tag). Newest on top.
 
+## [Phase 7.9b — Companion Polish] — 2026-11-28
+### Added / Changed
+- `server/lib/companion.js` + `phrases.js` + `dialogue.js` (F1): added `formatSpokenTime(hhmm, lang)` (`रात 9 बजे`, `सुबह 8 बजकर 30 मिनट`, `ರಾತ್ರಿ 9 ಗಂಟೆ`, `9 pm`), capitalised spoken elder names, and removed duplicate `बजे`/`ಗಂಟೆ` from `greeting`, `nextTablet`, `timeNow`.
+- `server/lib/phrases.js` + `dialogue.js` (F2): added short `askAgain` phrase after companion answers inside reminder calls instead of repeating the full greeting.
+- `server/lib/dialogue.js` + `phrases.js` + `intent.js` (F3): handled `DOSE_TAKEN` + `TODAY_STATUS`/`NEXT_TABLET`/`WHICH_MEDICINES` in `/api/call/turn` and added `{remaining}` to `todayStatus` plus remaining-count keywords.
+- `server/lib/intent.js` (F4–F6): expanded `WHO_ARE_YOU` assistant-name queries, widened `MEDICAL_QUESTION` permission/extra/skip phrases (preserving `ले ली` → `DOSE_TAKEN`), and normalised both transcripts and keywords (Unicode NFC, punctuation strip, nukta removal, `ँ`→`ं`, `दवाई/दवाइयाँ/दवाइयों`→`दवा`, `गोलियाँ/गोलियां`→`गोली`).
+- `tests/{intent,dialogue}.test.js`: 61/61 tests passing.
+
 ## [Phase 7.9 — Elder Companion] — 2026-11-28
 ### Added
 - `server/lib/intent.js`: 12 Elder Companion intents (`NEXT_TABLET`, `TODAY_STATUS`, `WHICH_MEDICINES`, `WHO_ARE_YOU`, `YOUR_NAME`, `TIME_NOW`, `MESSAGE_FAMILY`, `CALL_REQUEST`, `MEDICAL_QUESTION`, `GREETING`, `THANKS`, `HELP`) and `classifyAll(text)` with whole-word token matching.

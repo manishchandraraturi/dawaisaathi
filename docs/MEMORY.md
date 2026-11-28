@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 8 — Submission Package (Phase 7.9 Elder Companion C1–C6 complete: 12 companion intents, `classifyAll`, grounded `companion.js`, multi-intent inbound/turn, auto-listen after inbound reply, optional guarded `chatFallback`, 58/58 tests passing)
+- **Current phase:** Phase 8 — Submission Package (Phase 7.9b Companion Polish F1–F6 complete: `formatSpokenTime`, `askAgain`, `DOSE_TAKEN` + side question, assistant name queries, wider `MEDICAL_QUESTION`, Indic speech normalization; 61/61 tests passing)
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 — Family Side (F5–F8 + F13 Voice Setup + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + clean-clone + line count; friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -44,6 +44,16 @@ Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with o
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-28 20:35 IST (Phase 7.9b — Companion Polish F1–F6)
+- Done:
+  - F1 `server/lib/{companion,phrases,dialogue}.js`: added `formatSpokenTime("HH:mm", lang)` for spoken `{time}` in `greeting`, `nextTablet`, `timeNow` (alerts unchanged), capitalised spoken elder name, and updated `greeting`/`nextTablet`/`timeNow` templates without duplicate `बजे`/`ಗಂಟೆ`.
+  - F2 `server/lib/{phrases,dialogue}.js`: added `askAgain` and used it after companion answers inside `/api/call/turn` instead of repeating the full greeting.
+  - F3 `server/lib/{dialogue,phrases,companion,intent}.js`: handled `DOSE_TAKEN` + `TODAY_STATUS`/`NEXT_TABLET`/`WHICH_MEDICINES` on `/turn`, updated `todayStatus` with `{remaining}`, and added remaining-dose keywords.
+  - F4 `server/lib/intent.js`: added assistant-name phrases to `WHO_ARE_YOU` while keeping `"मेरा नाम क्या"` in `YOUR_NAME`.
+  - F5 `server/lib/intent.js`: widened `MEDICAL_QUESTION` phrases and ensured `"ले ली"` remains `DOSE_TAKEN`.
+  - F6 `server/lib/intent.js` + `tests/{intent,dialogue}.test.js`: normalised both transcripts and keywords at load (`NFC`, strip punctuation/nukta `़`, `ँ`→`ं`, `दवाई/दवाइयाँ/दवाइयां/दवाइयों`→`दवा`, `गोलियाँ/गोलियां`→`गोली`), and added all polish tests.
+- Verified: `npm test` → 61/61 pass.
 
 ### Log entry — 2026-11-28 20:10 IST (Phase 7.9 — Elder Companion C1–C6)
 - Done: implemented full Elder Companion conversation layer across C1–C6:
