@@ -336,7 +336,7 @@ export async function startCheckIn() {
   beginListening('inbound');
 }
 
-/** F11 — typed reply: same /api/call/turn path as speech. */
+/** F11 — typed reply: reminder turn when in a call, else Voice Check-in. */
 export async function sendText(rawText) {
   const text = String(rawText || '').trim();
   if (!text) {
@@ -348,10 +348,15 @@ export async function sendText(rawText) {
     await sendTurn(text, 1, false);
     return;
   }
-  if (session.busy) return;
 
+  stopDemoScript();
+  clearRetry();
+  clearLinger();
+  stopRecognizer();
+  cancelSpeech();
+  session.epoch += 1;
   session.busy = true;
-  turnCount = 0;
+  session.doseId = null;
   setState({
     callState: 'thinking',
     transcript: text,
@@ -360,15 +365,7 @@ export async function sendText(rawText) {
     lastMeta: null
   });
 
-  try {
-    const started = await api.callStart({ medicineId: null, lang: getState().lang });
-    session.doseId = started.doseId;
-    setState({ currentDoseId: started.doseId, attempt: started.attempt });
-    await sendTurn(text, 1, false);
-  } catch (err) {
-    console.error('[callFlow] text fallback failed', err);
-    failCall('The reminder service could not be reached.');
-  }
+  await sendInbound(text, 1);
 }
 
 /** Mic tapped again while listening: finish with what was heard. */
