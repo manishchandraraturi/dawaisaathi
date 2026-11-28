@@ -38,7 +38,7 @@ app.use((req, res, next) => {
 // Static files are intentionally exempt: one page load legitimately fetches
 // dozens of CSS/JS modules and must never be throttled.
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_DEFAULT_MAX = 60;
+const RATE_LIMIT_DEFAULT_MAX = 300;
 
 // ip -> { count, resetAt }. Expired buckets are pruned, so the map stays small.
 const rateBuckets = new Map();

@@ -30,7 +30,7 @@ Prototype scope: single demo household, no accounts. Still follow these rules so
 | XSS via transcript/medicine name | `textContent`, CSP header |
 | Injection into JSON store | No string-built JSON; use `JSON.stringify` |
 | Prompt injection to Gemini fallback | System prompt fixes the task to classify into the intent enum; output validated against enum; never execute model text |
-| DoS / large payload | 10kb limit; simple rate limit (in-memory, 60 req/min/IP) |
+| DoS / large payload | 10kb limit; simple rate limit (in-memory, 300 req/min/IP) |
 | Path traversal | Static serving only from `public/`; no user-controlled file paths |
 | Clickjacking | `X-Frame-Options: DENY` (set via small middleware) |
 | Mic abuse | Mic starts only after a user tap; stops on X / end of call |
