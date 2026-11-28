@@ -5,6 +5,14 @@
 
 /* --- Orb (§4) ---------------------------------------------------------- */
 
+/* G4 knobs: the aura's only tuning values. Declared here rather than in
+   tokens.css because they are geometry, not colour, and belong next to the
+   element that reads them. */
+:root {
+  --aura-scale: 2.7;
+  --aura-opacity: 1;
+}
+
 .orb-wrap {
   position: relative;
   display: grid;
@@ -14,27 +22,35 @@
   flex: 0 0 auto;
 }
 
-/* Soft bloom behind the sphere — one radial gradient that fades out well before
-   its own edge, so there is no disc and no visible circle around the glow. It
-   reaches 64px past the orb and stays violet well into the upper right, so it
-   melts into the screen's ray tube instead of leaving a dark seam (7.2d). */
-.orb-wrap::before {
-  content: '';
+/* Soft purple haze around the whole orb (G1) — one element behind the canvas,
+   2.7x the sphere and blurred 10px, so it reaches past the left and bottom
+   edges with no visible rim. Its own centre is shifted 4% right and 4% up, so
+   the haze leans into the top-right ray instead of sitting symmetrically.
+   Paint order: .screen-glow 0 < .orb-aura 1 < canvas 2 < ring 3. */
+.orb-aura {
   position: absolute;
-  inset: -64px;
-  z-index: 0;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: calc(var(--orb-size) * var(--aura-scale));
+  height: calc(var(--orb-size) * var(--aura-scale));
+  transform: translate(-46%, -54%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(168, 120, 240, 0.32) 0%, rgba(148, 86, 160, 0.22) 48%,
-      rgba(110, 58, 150, 0.1) 72%, transparent 90%);
-  opacity: 0.85;
-  filter: blur(22px);
   pointer-events: none;
-  transition: opacity 400ms ease;
+  /* `opacity` clamps at 1, so the part of the knob above 1 is spent as brightness:
+     otherwise the 1.15 listening state would be silently clamped away. */
+  opacity: min(1, var(--aura-opacity));
+  filter: blur(10px) brightness(var(--aura-opacity));
+  transition: opacity 400ms ease, filter 400ms ease;
+  background: radial-gradient(closest-side, rgba(170, 105, 235, 0.34) 0%, rgba(139, 92, 246, 0.26) 30%,
+      rgba(110, 50, 170, 0.15) 58%, rgba(70, 25, 120, 0.06) 80%, transparent 100%),
+    radial-gradient(closest-side at 62% 38%, rgba(190, 125, 220, 0.2), transparent 70%);
 }
 
-.orb-wrap--listening::before,
-.orb-wrap--speaking::before {
-  opacity: 1;
+/* The call is live: the haze brightens a little, over 0.4s so it swells. */
+.orb-wrap--listening .orb-aura,
+.orb-wrap--speaking .orb-aura {
+  --aura-opacity: 1.15;
 }
 
 /* Running conversation (§7.2). */
@@ -44,7 +60,7 @@
 
 .orb {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: var(--orb-size, 148px);
   height: var(--orb-size, 148px);
   border-radius: 50%;
@@ -68,7 +84,7 @@
 .orb-ring {
   position: absolute;
   inset: calc(var(--ring-gap, 12px) * -1);
-  z-index: 2;
+  z-index: 3;
   border: 1.5px solid var(--border-ring);
   border-radius: 50%;
   box-shadow: 0 0 22px var(--orb-ring-glow), inset 0 0 16px var(--orb-ring-inner);

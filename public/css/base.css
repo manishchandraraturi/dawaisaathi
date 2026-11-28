@@ -127,8 +127,10 @@ body {
   left: 96%;
   width: 96px;
   height: 48%;
+  /* The far end hands over to the orb aura at rgba(122,58,180,0.30) (G1), so the
+     ray and the haze overlap instead of meeting on a faint edge. */
   background: linear-gradient(180deg, rgba(226, 154, 128, 0.34) 0%, rgba(164, 90, 148, 0.26) 40%,
-      rgba(130, 72, 175, 0.2) 75%, transparent 100%);
+      rgba(130, 72, 175, 0.24) 60%, rgba(122, 58, 180, 0.3) 84%, transparent 100%);
   transform: translateX(-50%) rotate(34deg);
   transform-origin: 50% 0;
   /* Its own blur widens the plume beyond the parent's 16px on the corner source. */

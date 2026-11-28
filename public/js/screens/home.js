@@ -58,6 +58,16 @@ function roundButton(iconName, label, { large = false, iconSize = 22 } = {}) {
 }
 
 /**
+ * G1: the soft haze behind the sphere lives inside the orb's wrapper. It is
+ * added here because orb.js is out of scope for this pass and the wrapper is
+ * the only element that can hold it at the right depth.
+ */
+function withAura(orb) {
+  orb.el.prepend(el('div', 'orb-aura'));
+  return orb;
+}
+
+/**
  * Small glass menu anchored to a positioned element. Items close the menu and
  * run their action; an outside pointerdown closes it too.
  */
@@ -292,7 +302,7 @@ export function mount(outlet) {
     top.append(historyButton, languageHost, splitPill);
 
     const body = el('div', 'home__body');
-    const orb = createOrb({ size: 140 });
+    const orb = withAura(createOrb({ size: 140 }));
     body.append(orb.el, el('h1', 'type-hero home__title', copy.title), el('p', 'home__prompt', copy.prompt));
 
     const fallback = buildTextFallback(state.textFallbackOpen);
@@ -343,7 +353,7 @@ export function mount(outlet) {
     root.append(top);
 
     const orbHost = el('div', 'call__orb');
-    const orb = createOrb({ size: 104 });
+    const orb = withAura(createOrb({ size: 104 }));
     orb.setState(state.callState);
     orbHost.append(orb.el);
 
