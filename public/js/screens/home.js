@@ -10,6 +10,7 @@
 import { icon } from '../ui/icons.js';
 import { createOrb } from '../ui/orb.js';
 import { createAtmosphere } from '../ui/dust.js';
+import { createMicSparks } from '../ui/micSparks.js';
 import { api } from '../api.js';
 import { getState, setState, showToast, subscribe } from '../state.js';
 import * as callFlow from '../voice/callFlow.js';
@@ -232,17 +233,20 @@ export function mount(outlet) {
 
     const micWrap = el('div', 'mic-wrap');
     const halo = el('span', 'mic-halo');
-    const sparkles = el('span', 'mic-sparkles');
+    const sparks = el('canvas', 'mic-sparks');
+    sparks.setAttribute('aria-hidden', 'true');
     const mic = el('button', 'mic');
     mic.type = 'button';
     mic.addEventListener('click', onMicTap);
-    micWrap.append(halo, sparkles, mic);
+    micWrap.append(halo, sparks, mic);
+    // G3: the drifting pinpoints live on their own canvas, never as CSS dots.
+    const micSparks = createMicSparks(sparks);
 
     const cancel = roundButton('x', 'Cancel', { large: true });
     cancel.addEventListener('click', () => callFlow.stop());
 
     controls.append(chatButton, micWrap, cancel);
-    return { controls, chatButton, micWrap, mic };
+    return { controls, chatButton, micWrap, mic, micSparks };
   }
 
   function buildTopbarLanguage(state) {
@@ -420,6 +424,8 @@ export function mount(outlet) {
 
     micWrap.classList.toggle('mic-wrap--listening', state.callState === 'listening');
     micWrap.classList.toggle('mic-wrap--speaking', state.callState === 'speaking');
+    // The sparks take the same state names the orb does.
+    refs.micSparks?.setState(state.callState);
 
     const usePause = state.callState === 'listening' || state.callState === 'speaking';
     const iconName = state.callState === 'listening' ? 'pause' : 'mic';
@@ -513,6 +519,8 @@ export function mount(outlet) {
     if (key !== shellKey) {
       const previouslyOpen = Boolean(refs && !refs.fallbackForm.hidden);
       shellKey = key;
+      // The old canvas is about to be detached; its frame loop must stop with it.
+      refs?.micSparks?.destroy();
       refs = mode === 'idle' ? buildIdle(state) : buildCall(state);
       wordSpans = [];
       outlet.replaceChildren(refs.root);
@@ -564,6 +572,7 @@ export function mount(outlet) {
     unsubscribe();
     document.removeEventListener('keydown', onKeydown);
     window.clearTimeout(relayoutTimer);
+    refs?.micSparks?.destroy();
     refs?.atmosphere?.stop();
     // Leaving the screen (or the app) must never leave a call running.
     callFlow.stop();

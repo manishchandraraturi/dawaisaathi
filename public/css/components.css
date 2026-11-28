@@ -199,109 +199,24 @@
   pointer-events: none;
 }
 
-/* Faint star-dust around the mic glow: 20 single-pixel dots at irregular angles
-   and distances 44–66px from the button's centre (the 136px box below), so they
-   read as scattered dust rather than as a ring. Hand-placed, not generated; 1%
-   of the box is 1.36px. The box is a hard circular window (`overflow: hidden`),
-   so nothing can leak past its edge.
-   The 20 dots are split between this layer and ::before, which drift on two slow
-   non-circular paths with coprime durations (14s / 19s): the field looks softly
-   random and alive, and never spins (7.2e). */
-.mic-sparkles {
+/* G3: the bright sparkles around the button live on this canvas. It is
+   absolutely centred and 240px wide, so it can never enlarge the controls
+   row, and it sits under the button (`.mic`, z-index 1) so taps always reach
+   the mic. The field itself is drawn in `ui/micSparks.js`. */
+.mic-sparks {
   position: absolute;
-  width: 136px;
-  height: 136px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: radial-gradient(circle at 55% 13%, rgba(220, 205, 255, 0.34) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 80% 35%, rgba(220, 205, 255, 0.38) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 83% 76%, rgba(220, 205, 255, 0.3) 0 1.3px, transparent 1.9px),
-    radial-gradient(circle at 57% 92%, rgba(220, 205, 255, 0.18) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 24% 90%, rgba(220, 205, 255, 0.28) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 10% 65%, rgba(220, 205, 255, 0.42) 0 1.5px, transparent 2.1px),
-    radial-gradient(circle at 11% 38%, rgba(220, 205, 255, 0.33) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 31% 25%, rgba(220, 205, 255, 0.19) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 63% 17%, rgba(220, 205, 255, 0.23) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 70% 78%, rgba(220, 205, 255, 0.39) 0 1.4px, transparent 2px);
-  opacity: 1;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 240px;
+  height: 240px;
+  transform: translate(-50%, -50%);
   pointer-events: none;
-  /* Drift and twinkle share one keyframe set: translate only (never rotate), on
-     alternating 4-stop offsets, so the motion never closes a circle. */
-  animation: mic-drift-a 14s ease-in-out infinite alternate;
-}
-
-/* Second dust layer: the other 10 dots on their own slower, opposite path. As a
-   child of `.mic-sparkles` it is clipped by the same circular window, and a
-   negative delay starts it mid-cycle so the two layers are out of phase.
-   Note: this box sits inside `.mic-sparkles`, so its opacity twinkle multiplies
-   with the parent's — deliberate, it only makes the dim end of the shimmer
-   softer on near-black. */
-.mic-sparkles::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 79% 17%, rgba(220, 205, 255, 0.22) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 95% 57%, rgba(220, 205, 255, 0.19) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 65% 82%, rgba(220, 205, 255, 0.26) 0 1.1px, transparent 1.7px),
-    radial-gradient(circle at 41% 81%, rgba(220, 205, 255, 0.4) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 20% 73%, rgba(220, 205, 255, 0.21) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 17% 51%, rgba(220, 205, 255, 0.2) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 13% 24%, rgba(220, 205, 255, 0.24) 0 1.1px, transparent 1.7px),
-    radial-gradient(circle at 34% 11%, rgba(220, 205, 255, 0.36) 0 1.3px, transparent 1.9px),
-    radial-gradient(circle at 88% 24%, rgba(220, 205, 255, 0.31) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 44% 94%, rgba(220, 205, 255, 0.18) 0 1px, transparent 1.6px);
-  animation: mic-drift-b 19s ease-in-out -5s infinite alternate;
-}
-
-@keyframes mic-drift-a {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0.55;
-  }
-  30% {
-    transform: translate(3px, -2px);
-    opacity: 1;
-  }
-  65% {
-    transform: translate(-2px, 3px);
-    opacity: 0.72;
-  }
-  100% {
-    transform: translate(2px, 1px);
-    opacity: 0.85;
-  }
-}
-
-@keyframes mic-drift-b {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0.45;
-  }
-  30% {
-    transform: translate(-3px, 2px);
-    opacity: 0.95;
-  }
-  65% {
-    transform: translate(2px, -3px);
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate(-1px, -2px);
-    opacity: 0.85;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mic-sparkles,
-  .mic-sparkles::before {
-    animation: none;
-    opacity: 1;
-  }
 }
 
 .mic {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 82px;
