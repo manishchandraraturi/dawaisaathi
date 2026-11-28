@@ -69,12 +69,34 @@ export function mount(outlet) {
 
   top.append(backButton, title, el('div', 'topbar__spacer'));
 
-  // --- speak setup button & confirmation -------------------------------
+  // --- speak setup button, fallback & confirmation ---------------------
   let activeRecognizer = null;
   const speakButton = el('button', 'btn-ghost setup__speak', 'Speak setup');
   speakButton.id = 'speak-setup-btn';
   speakButton.type = 'button';
   speakButton.addEventListener('click', handleSpeakSetup);
+
+  const speakFallback = el('form', 'text-fallback setup__speak-fallback');
+  speakFallback.id = 'voice-setup-fallback';
+  speakFallback.hidden = true;
+  const speakFallbackInput = textInput('', 'e.g. Papa takes BP tablet at 8 am. Hindi.', 'Type setup sentence');
+  const parseButton = el('button', 'btn-primary', 'Parse');
+  parseButton.type = 'submit';
+  speakFallback.append(speakFallbackInput, parseButton);
+  speakFallback.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const typed = speakFallbackInput.value.trim();
+    if (!typed) {
+      showToast('Type a setup sentence first.', 'error');
+      return;
+    }
+    parseButton.disabled = true;
+    try {
+      await parseAndConfirmSetup(typed);
+    } finally {
+      parseButton.disabled = false;
+    }
+  });
 
   const voiceConfirm = el('div', 'glass-card setup-card setup__confirm');
   voiceConfirm.id = 'voice-setup-confirm';
@@ -167,7 +189,7 @@ export function mount(outlet) {
   actions.append(saveButton);
 
   const scroll = el('div', 'scroll-area setup__body');
-  scroll.append(speakButton, voiceConfirm, elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
+  scroll.append(speakButton, speakFallback, voiceConfirm, elderCard, familyCard, medicineCard, demoCard, integrationCard, actions);
 
   const atmosphere = createAtmosphere('top');
   root.append(atmosphere.el, top, scroll);
@@ -314,44 +336,13 @@ export function mount(outlet) {
   }
 
   // --- speak setup -----------------------------------------------------
-  async function handleSpeakSetup() {
-    speakButton.disabled = true;
-    speakButton.textContent = 'Listening…';
-    let sttOutcome;
-    try {
-      sttOutcome = await new Promise((resolve) => {
-        activeRecognizer = listenOnce({
-          lang: 'en-IN',
-          onFinal: (result) => resolve({ text: result.text || '' }),
-          onSilence: () => resolve({ error: 'no-speech' }),
-          onError: (code) => resolve({ error: code || 'unsupported' })
-        });
-      });
-    } finally {
-      activeRecognizer = null;
-      speakButton.disabled = false;
-      speakButton.textContent = 'Speak setup';
-    }
-    if (disposed) return;
-
-    const spoken = String(sttOutcome?.text || '').trim();
-    if (!spoken) {
-      const code = sttOutcome?.error;
-      const msg = code === 'unsupported'
-        ? 'Speech recognition is not supported in this browser.'
-        : (code === 'not-allowed' || code === 'service-not-allowed')
-          ? 'Microphone permission denied.'
-          : 'No speech heard. Please try again.';
-      showToast(msg, 'error');
-      return;
-    }
-
+  async function parseAndConfirmSetup(sentence) {
     let parseResult;
     try {
       const resp = await fetch('/api/setup/parse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: spoken })
+        body: JSON.stringify({ text: sentence })
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       parseResult = await resp.json();
@@ -396,6 +387,7 @@ export function mount(outlet) {
         fillForm(data);
         voiceConfirm.hidden = true;
         voiceConfirm.replaceChildren();
+        speakFallback.hidden = true;
         cancelTTS();
         showToast('Saved.');
       } catch (err) {
@@ -417,6 +409,46 @@ export function mount(outlet) {
     voiceConfirm.replaceChildren(confirmLine, confirmActions);
     voiceConfirm.hidden = false;
     speak(confirmText, { lang: 'en-IN' });
+  }
+
+  async function handleSpeakSetup() {
+    speakButton.disabled = true;
+    speakButton.textContent = 'Listening…';
+    let sttOutcome;
+    try {
+      sttOutcome = await new Promise((resolve) => {
+        activeRecognizer = listenOnce({
+          lang: 'en-IN',
+          onFinal: (result) => resolve({ text: result.text || '' }),
+          onSilence: () => resolve({ error: 'no-speech' }),
+          onError: (code) => resolve({ error: code || 'unsupported' })
+        });
+      });
+    } finally {
+      activeRecognizer = null;
+      speakButton.disabled = false;
+      speakButton.textContent = 'Speak setup';
+    }
+    if (disposed) return;
+
+    const spoken = String(sttOutcome?.text || '').trim();
+    if (!spoken) {
+      const code = sttOutcome?.error;
+      const micUnavailable = code === 'unsupported' || code === 'not-allowed' || code === 'service-not-allowed';
+      const msg = code === 'unsupported'
+        ? 'Speech recognition is not supported. Type your setup sentence below.'
+        : (code === 'not-allowed' || code === 'service-not-allowed')
+          ? 'Microphone permission denied. Type your setup sentence below.'
+          : 'No speech heard. Please try again.';
+      showToast(msg, 'error');
+      if (micUnavailable) {
+        speakFallback.hidden = false;
+        speakFallbackInput.focus();
+      }
+      return;
+    }
+
+    await parseAndConfirmSetup(spoken);
   }
 
   // --- reset demo ------------------------------------------------------
