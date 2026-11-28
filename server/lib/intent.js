@@ -3,24 +3,37 @@
 /*
  * intent.js — rule-based classifier (API.md "Intent keywords", TESTING.md §2).
  *
- * Matching is token-sequence based, never substring based, so "no" cannot fire
- * inside "now" and Devanagari/Kannada words are compared whole. Check order is
- * fixed: UNWELL → STOP_CALLS → WRONG_PERSON → STOCK_LOW → CONFUSED_WHICH →
- * DOSE_NOT_YET → DOSE_TAKEN → UNKNOWN. Emergency therefore always wins, even when
- * the elder also said "haan" (TESTING.md case 21); "stop calling" wins over the
- * caregiver's "so rahe hain", because the elder's own instruction is binding.
+ * Matching is token-sequence based, never substring based, so short tokens
+ * ("hi", "no") match whole words only and Indic words are compared whole.
+ * Priority order is fixed:
+ *   UNWELL > STOP_CALLS > MEDICAL_QUESTION > STOCK_LOW > WRONG_PERSON >
+ *   MESSAGE_FAMILY > CALL_REQUEST > NEXT_TABLET > TODAY_STATUS >
+ *   WHICH_MEDICINES > WHO_ARE_YOU > YOUR_NAME > TIME_NOW > CONFUSED_WHICH >
+ *   DOSE_NOT_YET > DOSE_TAKEN > GREETING > THANKS > HELP > UNKNOWN.
  *
  * Confidence: exact phrase 0.9 · keyword token match 0.7 · nothing 0.3.
  */
 
 const INTENTS = [
-  'DOSE_TAKEN',
-  'DOSE_NOT_YET',
-  'CONFUSED_WHICH',
-  'STOCK_LOW',
   'UNWELL',
   'STOP_CALLS',
+  'MEDICAL_QUESTION',
+  'STOCK_LOW',
   'WRONG_PERSON',
+  'MESSAGE_FAMILY',
+  'CALL_REQUEST',
+  'NEXT_TABLET',
+  'TODAY_STATUS',
+  'WHICH_MEDICINES',
+  'WHO_ARE_YOU',
+  'YOUR_NAME',
+  'TIME_NOW',
+  'CONFUSED_WHICH',
+  'DOSE_NOT_YET',
+  'DOSE_TAKEN',
+  'GREETING',
+  'THANKS',
+  'HELP',
   'UNKNOWN'
 ];
 
@@ -85,10 +98,24 @@ const RULES = [
     ]
   },
   {
-    // Someone else picked up ("he is sleeping"): not the elder's answer, so
-    // this must never count as an unanswered dose attempt.
-    intent: 'WRONG_PERSON',
-    phrases: ['so rahe hain', 'सो रहे हैं', 'ಮಲಗಿದ್ದಾರೆ', 'sleeping', 'not at home']
+    intent: 'MEDICAL_QUESTION',
+    phrases: [
+      'double',
+      'दुगनी',
+      'dugni',
+      'skip',
+      'छोड़ दूँ',
+      'chhod du',
+      'ek aur le lu',
+      'can i take',
+      'kya main le sakta',
+      'empty stomach',
+      'khali pet',
+      'side effect',
+      'before food',
+      'doctor',
+      'डॉक्टर'
+    ]
   },
   {
     intent: 'STOCK_LOW',
@@ -112,6 +139,104 @@ const RULES = [
       'ಮಾತ್ರೆ ಮುಗಿಯುತ್ತಿದೆ',
       'mugiyuttide',
       'khaali'
+    ]
+  },
+  {
+    // Someone else picked up ("he is sleeping"): not the elder's answer, so
+    // this must never count as an unanswered dose attempt.
+    intent: 'WRONG_PERSON',
+    phrases: ['so rahe hain', 'सो रहे हैं', 'ಮಲಗಿದ್ದಾರೆ', 'sleeping', 'not at home']
+  },
+  {
+    intent: 'MESSAGE_FAMILY',
+    phrases: [
+      'घरवालों को बताओ',
+      'बेटे को बोलो',
+      'ghar walon ko batao',
+      'bete ko bolo',
+      'tell my son',
+      'tell them i am fine',
+      'ಮನೆಯವರಿಗೆ ಹೇಳಿ'
+    ]
+  },
+  {
+    intent: 'CALL_REQUEST',
+    phrases: [
+      'बेटे को फोन',
+      'फोन लगा दो',
+      'bete ko phone',
+      'phone laga do',
+      'call my son',
+      'call my daughter',
+      'ಮಗನಿಗೆ ಕರೆ'
+    ]
+  },
+  {
+    intent: 'NEXT_TABLET',
+    phrases: [
+      'अगली दवाई',
+      'अगली गोली',
+      'agli dawai',
+      'agli goli',
+      'next tablet',
+      'next medicine',
+      'ಮುಂದಿನ ಮಾತ್ರೆ',
+      'mundina matre'
+    ]
+  },
+  {
+    intent: 'TODAY_STATUS',
+    phrases: [
+      'आज कितनी',
+      'कितनी गोली ली',
+      'aaj kitni',
+      'kitni goli li',
+      'did i take',
+      'have i taken',
+      'how many tablets',
+      'ಇಂದು ಎಷ್ಟು'
+    ]
+  },
+  {
+    intent: 'WHICH_MEDICINES',
+    phrases: [
+      'मेरी दवाइयाँ',
+      'meri dawai',
+      'meri dawaiyan',
+      'what medicines',
+      'my medicines',
+      'ನನ್ನ ಮಾತ್ರೆ'
+    ]
+  },
+  {
+    intent: 'WHO_ARE_YOU',
+    phrases: [
+      'तुम कौन हो',
+      'आप कौन हो',
+      'tum kaun ho',
+      'aap kaun ho',
+      'who are you',
+      'ನೀನು ಯಾರು'
+    ]
+  },
+  {
+    intent: 'YOUR_NAME',
+    phrases: [
+      'मेरा नाम क्या',
+      'mera naam kya',
+      'what is my name',
+      'ನನ್ನ ಹೆಸರೇನು'
+    ]
+  },
+  {
+    intent: 'TIME_NOW',
+    phrases: [
+      'कितने बजे',
+      'समय क्या',
+      'kitne baje',
+      'time kya',
+      'what time',
+      'ಎಷ್ಟು ಗಂಟೆ'
     ]
   },
   {
@@ -196,6 +321,18 @@ const RULES = [
       'avunu',
       'అవును'
     ]
+  },
+  {
+    intent: 'GREETING',
+    phrases: ['नमस्ते', 'namaste', 'hello', 'hi', 'ನಮಸ್ಕಾರ']
+  },
+  {
+    intent: 'THANKS',
+    phrases: ['धन्यवाद', 'शुक्रिया', 'dhanyavaad', 'shukriya', 'thank', 'ಧನ್ಯವಾದ']
+  },
+  {
+    intent: 'HELP',
+    phrases: ['मदद', 'madad', 'help', 'तुम क्या कर सकती', 'tum kya kar', 'ಸಹಾಯ']
   }
 ];
 
@@ -257,44 +394,54 @@ function isNegatedTaken(tokens) {
 
 /**
  * @param {string} text raw transcript (any script, Hinglish included)
+ * @param {string} [lang] language hint
+ * @returns {Array<{ intent: string, confidence: number, matched: string|null, lang?: string }>}
+ */
+function classifyAll(text, lang) {
+  const cleaned = normalise(text);
+  if (!cleaned) {
+    return [{ intent: 'UNKNOWN', confidence: NONE_CONFIDENCE, matched: null, lang }];
+  }
+
+  const tokens = cleaned.split(' ');
+  const negated = isNegatedTaken(tokens);
+  const results = [];
+
+  for (const rule of RULES) {
+    if (rule.intent === 'DOSE_TAKEN' && negated) continue;
+
+    let match = null;
+    for (const phrase of rule.phrases) {
+      if (cleaned === phrase) {
+        match = { intent: rule.intent, confidence: EXACT_CONFIDENCE, matched: phrase, lang };
+        break;
+      }
+      if (!match && containsSequence(tokens, phrase.split(' '))) {
+        match = { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: phrase, lang };
+      }
+    }
+
+    if (!match && rule.intent === 'DOSE_NOT_YET' && negated) {
+      match = { intent: 'DOSE_NOT_YET', confidence: TOKEN_CONFIDENCE, matched: 'negation', lang };
+    }
+
+    if (match) results.push(match);
+  }
+
+  if (!results.length) {
+    return [{ intent: 'UNKNOWN', confidence: NONE_CONFIDENCE, matched: null, lang }];
+  }
+  return results;
+}
+
+/**
+ * @param {string} text raw transcript (any script, Hinglish included)
  * @param {string} [lang] language hint; the rules are script-based so it only
  *   helps callers/logs and is kept for the Gemini fallback signature.
  * @returns {{ intent: string, confidence: number, matched: string|null }}
  */
 function classify(text, lang) {
-  const cleaned = normalise(text);
-  if (!cleaned) {
-    return { intent: 'UNKNOWN', confidence: NONE_CONFIDENCE, matched: null, lang };
-  }
-
-  const tokens = cleaned.split(' ');
-  const negated = isNegatedTaken(tokens);
-
-  // Pass 1: the whole utterance is exactly one known phrase.
-  for (const rule of RULES) {
-    if (rule.intent === 'DOSE_TAKEN' && negated) continue;
-    for (const phrase of rule.phrases) {
-      if (cleaned === phrase) {
-        return { intent: rule.intent, confidence: EXACT_CONFIDENCE, matched: phrase, lang };
-      }
-    }
-  }
-
-  // Pass 2: a known phrase appears inside a longer sentence.
-  for (const rule of RULES) {
-    if (rule.intent === 'DOSE_TAKEN' && negated) continue;
-    for (const phrase of rule.phrases) {
-      if (containsSequence(tokens, phrase.split(' '))) {
-        return { intent: rule.intent, confidence: TOKEN_CONFIDENCE, matched: phrase, lang };
-      }
-    }
-  }
-
-  if (negated) {
-    return { intent: 'DOSE_NOT_YET', confidence: TOKEN_CONFIDENCE, matched: 'negation', lang };
-  }
-
-  return { intent: 'UNKNOWN', confidence: NONE_CONFIDENCE, matched: null, lang };
+  return classifyAll(text, lang)[0];
 }
 
-module.exports = { classify, INTENTS, normalise, tokenize, NEGATORS, TAKEN_WORDS };
+module.exports = { classify, classifyAll, INTENTS, normalise, tokenize, NEGATORS, TAKEN_WORDS };
