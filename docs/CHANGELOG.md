@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Phase 7.4 — Quick Wins] — 2026-11-28
 ### Added
 - 0.9x female-preferred TTS: `DEFAULT_RATE` reduced to 0.9 for every reply, `FEMALE_VOICE_RE` voice picker for hi-IN/kn-IN/en-IN
-- `WRONG_PERSON` intent (15 s demo / 1800 s real retry, no attempt consumed): added `so rahe hain` / `सो रहे hain`, `मार्ग आहेत`, `sleeping`, `not at home` as new classifier rule; placed after `STOP_CALLS` and before `STOCK_LOW`/`DOSE_NOT_YET`
+- `WRONG_PERSON` intent (15 s demo / 1800 s real retry, no attempt consumed): added `so rahe hain` / `सो रहे हैं`, `ಮಲಗಿದ್ದಾರೆ`, `sleeping`, `not at home` as new classifier rule; placed after `STOP_CALLS` and before `STOCK_LOW`/`DOSE_NOT_YET`
 - Tamil/Telugu yes-no keywords: `aamam`/`ஆமாம்` → `DOSE_TAKEN`, `illai`/`இல்லை` → `DOSE_NOT_YET`, `avunu`/`అవును` → `DOSE_TAKEN`, `ledu`/`లేదు` → `DOSE_NOT_YET`
 - `/api` in-memory rate limiter (60 req/min/IP): 429 `{ error: { code: "RATE_LIMITED" } }`, configurable via `RATE_LIMIT_MAX`, headers `X-RateLimit-Limit`/`X-RateLimit-Remaining`, `Retry-After`
 - Tap-to-interrupt decision `D-14`: Web Speech API echoes its own speaker output; mic/X cancels speech in <300 ms; continuous listening during TTS rejected

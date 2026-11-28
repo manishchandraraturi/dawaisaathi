@@ -80,7 +80,7 @@ Match on lowercased, trimmed text; check order: **UNWELL → STOP_CALLS → WRON
 | STOCK_LOW | खत्म, खत्म हो रही, दवाई ख़त्म / khatam | ಮುಗಿಯುತ್ತಿದೆ, ಖಾಲಿ / mugiyuttide, khaali | finishing, running out, out of tablets |
 | UNWELL | चक्कर, सीने में दर्द, सांस, गिर गया / chakkar, seene mein dard, saans, gir gaya | ತಲೆ ಸುತ್ತು, ಎದೆ ನೋವು, ಉಸಿರು / tale suttu, ede novu | dizzy, chest pain, can't breathe, fell, unwell |
 | STOP_CALLS |मत करो फोन, बंद करो / mat karo, band karo | ಕರೆ ಮಾಡಬೇಡ / kare maadabeda | stop calling, don't call |
-| WRONG_PERSON | सो रहे hain, सो रहे hain / so rahe hain / sa rahe hain | ಮಲಗ these are / maleg iralu | sleeping | not at home |
+| WRONG_PERSON | सो रहे हैं / so rahe hain | ಮಲಗಿದ್ದಾರೆ / malagiddare | sleeping / not at home |
 Tamil/Telugu yes-no fallback words: `aamam`/`ஆமாம்` → `DOSE_TAKEN`, `illai`/`இல்லை` → `DOSE_NOT_YET`, `avunu`/`అవును` → `DOSE_TAKEN`, `ledu`/`లేదు` → `DOSE_NOT_YET`.
 
 Negation rule: if text contains a negator (nahi/नहीं/illa/ಇಲ್ಲ/no/not/didn't) **and** a taken-word → `DOSE_NOT_YET`.
