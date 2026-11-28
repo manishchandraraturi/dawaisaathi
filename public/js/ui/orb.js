@@ -1,381 +1,262 @@
 /*
  * orb.js — hero orb + ring (DESIGN.md §4, §9).
  *
- * The sphere is drawn on a HiDPI canvas instead of a flat CSS gradient: a
- * midnight-navy core under 5–6 large, soft fluid blobs that drift on
- * independent non-harmonic sines. Because no two blobs share a period and none
- * of them follows a circle, the sphere reads as slow jelly/liquid (as in
- * refer.png) instead of a set of orbiting rings.
+ * The sphere is a per-pixel fluid sphere: every frame is written into one small
+ * offscreen ImageData (160px on Voice Home, 64px on the running screen, 32px in
+ * the reply-card logo) and then scaled up with high smoothing. That upscale is
+ * what produces the soft, glossy reference look — a domain-warped flow field
+ * over the unit disc gives the ribbons, the rim is lit cool (blue/cyan) from the
+ * top-left against warm violet/magenta at the bottom-right, and a specular dot
+ * plus rim light close it off as glass.
  *
- * State changes only the flow speed, brightness and swell — never the layout —
- * so a state swap mid-call does not repaint the whole screen.
+ * Nothing is allocated inside the pixel loop: the colour accumulators are three
+ * module-scope buffers reused for every pixel of every frame.
  *
- * Colours are read from the :root tokens once, so no hex lives in this file.
+ * `createOrb({ size })` keeps its original contract (`el`, `setState`,
+ * `getState`) because home.js builds the screens with it; only the internals
+ * changed.
  */
 
 export const ORB_STATES = ['idle', 'listening', 'thinking', 'speaking', 'error'];
 
-const TAU = Math.PI * 2;
+/* --- U6 knobs: the only tuning values; change these, not the maths ------ */
+export const ORB_FLOW_SPEED = 0.5;
+export const ORB_RIM_STRENGTH = 1.0;
+export const ORB_DARKNESS = 1.0;
+export const ORB_STREAKS = 0.65;
+
+/* How much faster the flow runs while the call is active. */
+const STATE_SPEED = { idle: 1, listening: 1.8, thinking: 3.2, speaking: 1.4, error: 1 };
+
+/* Sphere palette: `night` is the unlit glass, the rest are the lit ribbons. */
+const P = {
+  night: [4, 1, 20],
+  blue: [59, 130, 246],
+  cyan: [103, 232, 249],
+  violet: [124, 58, 237],
+  magenta: [217, 70, 239],
+  pink: [249, 168, 212],
+  lav: [214, 200, 255],
+  white: [255, 255, 255]
+};
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const smooth = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+const mixTo = (o, a, b, t) => {
+  o[0] = a[0] + (b[0] - a[0]) * t;
+  o[1] = a[1] + (b[1] - a[1]) * t;
+  o[2] = a[2] + (b[2] - a[2]) * t;
+};
+
+/* Source resolution and frame rate per rendered size. */
+const SIZE_PRESETS = {
+  140: { res: 160, fps: 30 },
+  104: { res: 64, fps: 30 },
+  14: { res: 32, fps: 10 }
+};
+const MINI_SIZE = 14;
+const MAX_DPR = 2;
 const ERROR_FLASH_MS = 1000;
-const MAX_DPR = 3;
 
-/* Canvas cannot interpolate custom properties, so read the tokens up front. */
-const TOKENS = {
-  core: '--orb-core',
-  indigo: '--indigo-900',
-  cyan: '--cyan-300',
-  prism: '--prism-white',
-  ink: '--bg-0',
-  orbCyan: '--orb-cyan',
-  orbSky: '--orb-sky',
-  orbBlue: '--orb-blue',
-  orbMagenta: '--orb-magenta',
-  orbFuchsia: '--orb-fuchsia',
-  orbViolet: '--orb-violet',
-  orbPeach: '--orb-peach'
-};
-
-/* Speed (flow units per second), brightness multiplier and breathing swell. */
-const STATE_FLOW = {
-  idle: { speed: 0.55, brightness: 1, swell: 0.012 },
-  listening: { speed: 1.35, brightness: 1.24, swell: 0.03 },
-  thinking: { speed: 2.1, brightness: 1.16, swell: 0.01 },
-  speaking: { speed: 1.6, brightness: 1.3, swell: 0.05 },
-  error: { speed: 0.9, brightness: 1, swell: 0 }
-};
-
-/*
- * Fluid blobs. `x`/`y` are offsets from the centre in orb radii, `radius` is the
- * blob's size in radii, `squash` flattens it into a soft sheet. Each blob drifts
- * on two sines with unrelated frequencies (`wx`/`wy`, never integer multiples),
- * so the shapes never settle into an orbit.
+/**
+ * One sphere on one canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ res: number, fps: number }} preset
  */
-const FLUID_BLOBS = [
-  // Icy-cyan crest hugging the top-left rim (10–12 o'clock).
-  { color: 'orbCyan', x: -0.38, y: -0.44, radius: 0.70, squash: 0.68, rotation: -0.8, alpha: 0.78,
-    ax: 0.07, ay: 0.05, wx: 0.43, wy: 0.31, phase: 0.0, pulse: 0.12 },
-  // Vivid electric-blue along the left rim (7–10 o'clock).
-  { color: 'orbSky', x: -0.55, y: 0.12, radius: 0.60, squash: 1.20, rotation: 0.5, alpha: 0.70,
-    ax: 0.07, ay: 0.09, wx: 0.31, wy: 0.48, phase: 2.0, pulse: 0.14 },
-  // Electric blue pooling at lower-left.
-  { color: 'orbBlue', x: -0.22, y: 0.55, radius: 0.55, squash: 0.82, rotation: -0.8, alpha: 0.68,
-    ax: 0.07, ay: 0.06, wx: 0.37, wy: 0.29, phase: 4.5, pulse: 0.16 },
-  // Rich magenta over the right shoulder (3 o'clock).
-  { color: 'orbMagenta', x: 0.52, y: -0.1, radius: 0.65, squash: 0.95, rotation: 0.3, alpha: 0.72,
-    ax: 0.05, ay: 0.11, wx: 0.25, wy: 0.40, phase: 1.0, pulse: 0.15 },
-  // Violet-fuchsia pool in lower right (5–6 o'clock).
-  { color: 'orbViolet', x: 0.44, y: 0.52, radius: 0.62, squash: 0.80, rotation: -0.4, alpha: 0.78,
-    ax: 0.07, ay: 0.07, wx: 0.33, wy: 0.21, phase: 3.6, pulse: 0.17 },
-  // Fuchsia crest along the bottom-right (4–5 o'clock).
-  { color: 'orbFuchsia', x: 0.12, y: 0.68, radius: 0.50, squash: 0.70, rotation: 0.9, alpha: 0.66,
-    ax: 0.07, ay: 0.06, wx: 0.28, wy: 0.44, phase: 5.4, pulse: 0.18 }
-];
-
-/* Dark navy pocket that keeps the middle of the sphere glassy and deep; larger/deeper so it reads as liquid glass not cloudy. */
-const POCKET = { color: 'core', x: -0.15, y: 0.02, radius: 0.44, squash: 0.88, rotation: 0.5, alpha: 0.55,
-  ax: 0.05, ay: 0.07, wx: 0.21, wy: 0.3, phase: 1.8, pulse: 0.08 };
-
-/* Warm 11 o'clock specular on top of the fluid; crest pushed right up to the top-left rim. */
-const PEACH_SHEEN = { x: -0.33, y: -0.48, rx: 0.28, ry: 0.12, rotation: -0.7, alpha: 0.55, color: 'orbPeach' };
-
-function readPalette() {
-  const styles = window.getComputedStyle(document.documentElement);
-  const palette = {};
-  for (const [key, token] of Object.entries(TOKENS)) {
-    palette[key] = styles.getPropertyValue(token).trim();
+function createSphere(canvas, { res, fps }) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    console.error('[orb] 2d context unavailable');
+    return { setState() {}, start() {}, stop() {}, resize() {} };
   }
-  return palette;
-}
 
-/** `#rrggbb` / `#rgb` / `rgb()` token → the same colour with a new alpha. */
-function withAlpha(color, alpha) {
-  const value = String(color || '').trim();
-  if (value.startsWith('#')) {
-    const hex = value.length === 4 ? value.slice(1).replace(/./g, (c) => c + c) : value.slice(1);
-    const int = Number.parseInt(hex, 16);
-    if (Number.isNaN(int)) return 'transparent';
-    return `rgba(${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}, ${alpha})`;
+  const off = document.createElement('canvas');
+  off.width = off.height = res;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(res, res);
+
+  /* Reused accumulators — the pixel loop must not allocate. */
+  const col = [0, 0, 0];
+  const cool = [0, 0, 0];
+  const warm = [0, 0, 0];
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let state = 'idle';
+  let phase = 3;
+  let last = 0;
+  let raf = 0;
+
+  /** Fill `img` for flow time `t` (one pass over the unit disc). */
+  function shade(t) {
+    const d = img.data;
+    let i = 0;
+    for (let j = 0; j < res; j++) {
+      const y = ((j + 0.5) / res) * 2 - 1;
+      for (let k = 0; k < res; k++, i += 4) {
+        const x = ((k + 0.5) / res) * 2 - 1;
+        const r2 = x * x + y * y;
+        if (r2 >= 1) {
+          d[i + 3] = 0;
+          continue;
+        }
+        const r = Math.sqrt(r2);
+        const z = Math.sqrt(1 - r2);
+        const sx = x * 1.5;
+        const sy = y * 1.5;
+        const sz = z * 1.5;
+        // Domain-warped flow over the sphere: three sines feeding each other,
+        // so the ribbons curl instead of sliding in straight lines.
+        const wx = sx + 0.55 * Math.sin(sy * 2.1 + t * 1.3 + 1.7 * Math.sin(sz * 1.9 - t * 0.9));
+        const wy = sy + 0.55 * Math.sin(sz * 2.3 - t * 1.1 + 1.3 * Math.sin(sx * 2.0 + t * 1.2));
+        const wz = sz + 0.55 * Math.sin(sx * 1.9 + t * 1.5 + 1.5 * Math.sin(sy * 2.2 - t * 0.7));
+        const v =
+          (Math.sin(wx * 2.4 + wy * 1.7 + t * 1.7) +
+            0.8 * Math.sin(wy * 2.2 - wz * 1.9 - t * 1.4) +
+            0.6 * Math.sin(wz * 2.6 + wx * 1.5 + t * 1.2)) /
+          2.4; // -1..1
+        const u = 0.5 + 0.5 * v;
+        const rim = Math.pow(r, 2.2);
+        const dir = -(x + y) * 0.7; // + top-left, - bottom-right
+        const m = clamp(0.5 + dir * 0.9 + v * 0.35); // 1 = cool, 0 = warm
+        mixTo(cool, P.blue, P.cyan, smooth(0.45, 1, u));
+        mixTo(warm, P.violet, P.magenta, smooth(0.35, 1, u));
+        mixTo(warm, warm, P.pink, smooth(0.8, 1, u) * rim * 0.6);
+        mixTo(col, warm, cool, m);
+        const inten = clamp(
+          0.1 * ORB_DARKNESS +
+            0.95 * ORB_RIM_STRENGTH * rim * (0.35 + 0.65 * u) +
+            0.3 * Math.max(0, v) * (0.4 + 0.6 * r)
+        );
+        mixTo(col, P.night, col, inten);
+        const streak = Math.pow(1 - Math.abs(Math.sin(wx * 3.0 + wy * 2.2 + t * 1.6)), 14) * rim * ORB_STREAKS;
+        mixTo(col, col, P.lav, streak);
+        mixTo(col, col, P.lav, clamp(smooth(0.86, 1, r) * (0.3 + 0.45 * Math.abs(dir)))); // rim light
+        const dx = x + 0.35;
+        const dy = y + 0.45;
+        mixTo(col, col, P.white, 0.16 * Math.exp(-(dx * dx + dy * dy) / 0.03)); // soft specular
+        d[i] = col[0];
+        d[i + 1] = col[1];
+        d[i + 2] = col[2];
+        d[i + 3] = 255 * clamp((1 - r) * res * 0.5); // anti-aliased edge
+      }
+    }
   }
-  if (value.startsWith('rgb')) {
-    const parts = value.replace(/[^\d.,]/g, '').split(',').map(Number);
-    return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
+
+  function draw() {
+    shade(phase);
+    octx.putImageData(img, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
   }
-  return value || 'transparent';
+
+  function tick(ts) {
+    // The shell is rebuilt on a language/state change: stop instead of leaking.
+    if (!canvas.isConnected) {
+      raf = 0;
+      return;
+    }
+    raf = window.requestAnimationFrame(tick);
+    if (document.hidden || ts - last < 1000 / fps) return;
+    const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
+    last = ts;
+    phase += dt * ORB_FLOW_SPEED * (STATE_SPEED[state] || 1);
+    draw();
+  }
+
+  function stop() {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  function start() {
+    if (raf) return;
+    if (reduce.matches) {
+      draw();
+      return;
+    }
+    last = 0;
+    raf = window.requestAnimationFrame(tick);
+  }
+
+  /** Match the backing store to the CSS box; also restarts after a cold load. */
+  function resize() {
+    const cssWidth = canvas.clientWidth || canvas.getBoundingClientRect().width;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const side = Math.round(cssWidth * dpr) || res;
+    if (canvas.width !== side) canvas.width = side;
+    if (canvas.height !== side) canvas.height = side;
+    // A frame can run before the screen is inserted; without this the loop
+    // would stop with a blank canvas and never come back.
+    if (canvas.isConnected) start();
+  }
+
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
+  observer?.observe(canvas);
+
+  const onMotionChange = () => {
+    stop();
+    resize();
+  };
+  reduce.addEventListener('change', onMotionChange);
+
+  resize();
+  if (!observer) window.requestAnimationFrame(() => resize());
+
+  return {
+    setState(next) {
+      state = ORB_STATES.includes(next) ? next : 'idle';
+    },
+    resize,
+    start,
+    stop,
+    destroy() {
+      stop();
+      observer?.disconnect();
+      reduce.removeEventListener('change', onMotionChange);
+    }
+  };
 }
 
 /**
- * One soft fluid blob: a radial gradient whose centre and radius both wander
- * on slow sines, squashed and slowly rotated so the edge never looks circular.
- */
-function drawBlob(ctx, c, r, t, palette, brightness, blob) {
-  const { color, x, y, radius, squash, rotation, alpha, ax, ay, wx, wy, phase, pulse } = blob;
-  const cx = c + r * (x + ax * Math.sin(t * wx + phase));
-  const cy = c + r * (y + ay * Math.sin(t * wy + phase * 1.7 + 1.3));
-  const rad = r * radius * (1 + pulse * Math.sin(t * (wx * 0.8 + 0.17) + phase * 0.6));
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rotation + 0.22 * Math.sin(t * 0.24 + phase));
-  ctx.scale(1, squash);
-
-  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, rad));
-  grad.addColorStop(0, withAlpha(palette[color], alpha * brightness));
-  grad.addColorStop(0.52, withAlpha(palette[color], alpha * 0.78 * brightness));
-  grad.addColorStop(1, withAlpha(palette[color], 0));
-
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1, rad), 0, TAU);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
- * Soft iridescent caustic that refracted light across the lower-right edge.
- * Blended organically like a soap bubble — no sharp "smile" line, no blunt ends.
- * Fewer segments with gentle taper for a natural dissolve.
- */
-function drawCaustic(ctx, c, r, t, palette, brightness) {
-  const segments = 12;
-  const radius = 0.52 + 0.03 * Math.sin(t * 0.37);
-  const start = (0.12 + 0.03 * Math.sin(t * 0.21)) * Math.PI;
-  const span = 0.48 * Math.PI;
-
-  ctx.save();
-  ctx.lineCap = 'round';
-  for (let i = 0; i < segments; i += 1) {
-    const a0 = start + (span * i) / segments;
-    const a1 = start + (span * (i + 1)) / segments + 0.01;
-    const fade = Math.sin((Math.PI * (i + 0.5)) / segments);
-    ctx.beginPath();
-    ctx.arc(c, c, r * radius, a0, a1);
-    ctx.strokeStyle = withAlpha(palette.prism, 0.2 * fade * brightness);
-    ctx.lineWidth = Math.max(1, r * 0.035 * fade);
-    ctx.shadowBlur = r * 0.06;
-    ctx.shadowColor = withAlpha(palette.prism, 0.16 * fade * brightness);
-    ctx.stroke();
-  }
-  ctx.shadowBlur = 0;
-  ctx.restore();
-}
-
-/** Elongated prismatic specular streak, positioned relative to the orb radius. */
-function drawSpecular(ctx, cx, cy, r, { x, y, rx, ry, rotation, alpha, color }) {
-  ctx.save();
-  ctx.translate(cx + x * r, cy + y * r);
-  ctx.rotate(rotation);
-  ctx.scale(1, ry / rx);
-
-  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * r);
-  grad.addColorStop(0, withAlpha(color, alpha));
-  grad.addColorStop(0.5, withAlpha(color, alpha * 0.32));
-  grad.addColorStop(1, withAlpha(color, 0));
-
-  ctx.beginPath();
-  ctx.arc(0, 0, rx * r, 0, TAU);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawRimArc(ctx, cx, cy, radius, from, to, color, alpha, lineWidth, glow) {
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, from, to);
-  ctx.strokeStyle = withAlpha(color, alpha);
-  ctx.lineWidth = lineWidth;
-  ctx.shadowBlur = glow;
-  ctx.shadowColor = withAlpha(color, alpha * 0.9);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-}
-
-/**
- * One frame. `t` is liquid time (advances at the state's speed), `brightness`
- * is eased towards the state target so listening/speaking glow in smoothly.
- */
-function paint(ctx, px, t, palette, profile, brightness) {
-  const c = px / 2;
-  const r = c - 0.5;
-
-  ctx.clearRect(0, 0, px, px);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(c, c, r, 0, TAU);
-  ctx.clip();
-
-  // 1. Deep midnight-navy core; the fluid paints the colour on top.
-  const core = ctx.createRadialGradient(c, c, r * 0.1, c, c, r * 1.05);
-  core.addColorStop(0, palette.core);
-  core.addColorStop(0.7, palette.core);
-  core.addColorStop(1, withAlpha(palette.indigo, 0.85));
-  ctx.fillStyle = core;
-  ctx.fillRect(0, 0, px, px);
-
-  // 2. Jelly swell: the whole sphere breathes instead of orbiting.
-  const swell = 1 + profile.swell * Math.sin(t * 2.7);
-  ctx.translate(c, c);
-  ctx.scale(swell, swell);
-  ctx.translate(-c, -c);
-
-  // 3. Luminous fluid: six blobs, each on its own pair of slow sines. Additive
-  //    so overlaps read as soap film rather than as separate circles.
-  ctx.globalCompositeOperation = 'lighter';
-  for (const blob of FLUID_BLOBS) drawBlob(ctx, c, r, t, palette, brightness, blob);
-
-  // 4. Dark navy pocket drifting through the middle keeps the centre glassy.
-  ctx.globalCompositeOperation = 'source-over';
-  drawBlob(ctx, c, r, t, palette, 1, POCKET);
-
-  // 5. Cap shade: the reference sphere is dark along its top edge.
-  const topShade = ctx.createLinearGradient(0, c - r, 0, c + r * 0.2);
-  topShade.addColorStop(0, withAlpha(palette.ink, 0.42));
-  topShade.addColorStop(0.45, withAlpha(palette.ink, 0.14));
-  topShade.addColorStop(1, withAlpha(palette.ink, 0));
-  ctx.fillStyle = topShade;
-  ctx.fillRect(0, 0, px, px);
-
-  // 6. Warm 11 o'clock sheen, a soft prismatic highlight and the cruising
-  //    caustic along the lower-right edge.
-  ctx.globalCompositeOperation = 'lighter';
-  drawSpecular(ctx, c, c, r, { ...PEACH_SHEEN, alpha: PEACH_SHEEN.alpha * brightness, color: palette[PEACH_SHEEN.color] });
-  drawSpecular(ctx, c, c, r, {
-    x: 0.46, y: 0.34, rx: 0.2, ry: 0.07, rotation: -0.35, alpha: 0.2 * brightness, color: palette.prism
-  });
-  drawCaustic(ctx, c, r, t, palette, brightness);
-
-  // 7. Soft vignette: keeps the edges lightly dark so the rim light reads as glass,
-  //    with no harsh outer stroke – the fade is gentle and even.
-  ctx.globalCompositeOperation = 'source-over';
-  const shade = ctx.createRadialGradient(c, c, r * 0.52, c, c, r);
-  shade.addColorStop(0, withAlpha(palette.ink, 0));
-  shade.addColorStop(0.5, withAlpha(palette.ink, 0.06));
-  shade.addColorStop(1, withAlpha(palette.ink, 0.18));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, px, px);
-
-  // 8. Glass rim: brighter arcs where the light wraps the edge (icy white top-left,
-  //    cyan contrast, warm peach opposite), no dark outer stroke.
-  ctx.globalCompositeOperation = 'screen';
-  const rimWidth = Math.max(1, px * 0.009);
-  drawRimArc(ctx, c, c, r - rimWidth / 2, 0, TAU, palette.prism, 0.22 * brightness, rimWidth, 0);
-  drawRimArc(ctx, c, c, r - px * 0.018, Math.PI * 0.1, Math.PI * 0.48, palette.cyan, 0.45 * brightness, Math.max(1, px * 0.012), px * 0.04);
-  drawRimArc(ctx, c, c, r - px * 0.018, Math.PI * 1.5, Math.PI * 2.1, palette.orbPeach, 0.3 * brightness, Math.max(1, px * 0.012), px * 0.035);
-  // One subtle cyan-accent arc at bottom-left instead of a full ring.
-  drawRimArc(ctx, c, c, r - px * 0.03, Math.PI * 0.8, Math.PI * 1.4, palette.prism, 0.2 * brightness, Math.max(1, px * 0.01), px * 0.025);
-
-  ctx.restore();
-}
-
-/**
- * @param {{ size?: 140 | 104 }} options
- * @returns {{ el: HTMLElement, setState: (state: string) => void, getState: () => string }}
+ * @param {{ size?: 140 | 104 | 14 }} options
+ * @returns {{ el: HTMLElement, setState: (state: string) => void, getState: () => string, destroy: () => void }}
  */
 export function createOrb({ size = 140 } = {}) {
-  const wrap = document.createElement('div');
-  wrap.className = size === 104 ? 'orb-wrap orb-wrap--sm' : 'orb-wrap';
+  const preset = SIZE_PRESETS[size] || SIZE_PRESETS[140];
+  const mini = size === MINI_SIZE;
 
-  const orb = document.createElement('div');
-  orb.className = 'orb';
+  const host = document.createElement(mini ? 'span' : 'div');
+  host.className = mini ? 'orb orb--mini' : 'orb';
 
   const canvas = document.createElement('canvas');
   canvas.className = 'orb__canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  orb.append(canvas);
+  host.append(canvas);
+
+  const sphere = createSphere(canvas, preset);
+
+  /* The 14px logo has no state cues and no ring — it is a static mark. */
+  if (mini) {
+    return { el: host, setState() {}, getState: () => 'idle', destroy: sphere.destroy };
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = size === 104 ? 'orb-wrap orb-wrap--sm' : 'orb-wrap';
 
   const ring = document.createElement('div');
   ring.className = 'orb-ring';
 
-  wrap.append(orb, ring);
+  wrap.append(host, ring);
 
-  const ctx = canvas.getContext('2d');
-  const palette = readPalette();
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
-
-  let cssSize = 0;
-  let flow = 0;
-  let brightness = STATE_FLOW.idle.brightness;
-  let profile = STATE_FLOW.idle;
-  let frameId = null;
-  let lastTs = 0;
   let current = 'idle';
   let errorTimer = null;
-  let attached = false;
 
-  function resize() {
-    const width = canvas.getBoundingClientRect().width || orb.clientWidth || size;
-    if (!width) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    const backing = Math.round(width * dpr);
-    if (canvas.width !== backing) {
-      canvas.width = backing;
-      canvas.height = backing;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cssSize = width;
-    // A cold load can run the first frame while the screen is still detached;
-    // that frame stops the loop, so the observer restarts it once we have a box.
-    if (frameId === null && !reducedMotion.matches && canvas.isConnected) {
-      lastTs = 0;
-      frameId = window.requestAnimationFrame(frame);
-    }
-    return true;
-  }
-
-  function paintStatic() {
-    if (!resize()) return;
-    paint(ctx, cssSize, 0.6, palette, profile, brightness);
-  }
-
-  function frame(ts) {
-    if (!canvas.isConnected) {
-      frameId = null;
-      // Replaced by another screen → release the observer. Not inserted yet →
-      // keep it, so the first layout restarts the loop instead of leaving the
-      // canvas blank forever.
-      if (attached) resizeObserver?.disconnect();
-      return;
-    }
-    attached = true;
-    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
-    lastTs = ts;
-    flow += dt * profile.speed;
-    brightness += (profile.brightness - brightness) * Math.min(1, dt * 4);
-
-    if (!cssSize && !resize()) {
-      frameId = window.requestAnimationFrame(frame);
-      return;
-    }
-    paint(ctx, cssSize, flow, palette, profile, brightness);
-    frameId = window.requestAnimationFrame(frame);
-  }
-
-  function startAnimation() {
-    stopAnimation();
-    if (!ctx) {
-      console.error('[orb] 2d context unavailable');
-      return;
-    }
-    if (reducedMotion.matches) {
-      paintStatic();
-      return;
-    }
-    lastTs = 0;
-    frameId = window.requestAnimationFrame(frame);
-  }
-
-  function stopAnimation() {
-    if (frameId !== null) {
-      window.cancelAnimationFrame(frameId);
-      frameId = null;
-    }
-  }
-
-  function onMotionChange() {
-    startAnimation();
-  }
-
-  function clearStates() {
+  function clearCueClasses() {
     for (const state of ORB_STATES) {
       if (state !== 'idle') wrap.classList.remove(`orb-wrap--${state}`);
     }
@@ -385,34 +266,34 @@ export function createOrb({ size = 140 } = {}) {
     const state = ORB_STATES.includes(next) ? next : 'idle';
     if (state === current) return;
 
-    clearStates();
+    clearCueClasses();
     if (errorTimer !== null) {
       window.clearTimeout(errorTimer);
       errorTimer = null;
     }
 
     current = state;
-    profile = STATE_FLOW[state];
+    sphere.setState(state);
     if (state !== 'idle') wrap.classList.add(`orb-wrap--${state}`);
 
     // The error ring flashes once, then the orb returns to idle (§9).
     if (state === 'error') {
       errorTimer = window.setTimeout(() => {
         errorTimer = null;
-        clearStates();
+        clearCueClasses();
         current = 'idle';
-        profile = STATE_FLOW.idle;
+        sphere.setState('idle');
       }, ERROR_FLASH_MS);
     }
   }
 
-  resizeObserver?.observe(orb);
-  reducedMotion.addEventListener('change', onMotionChange);
-  startAnimation();
-
   return {
     el: wrap,
     setState,
-    getState: () => current
+    getState: () => current,
+    destroy() {
+      if (errorTimer !== null) window.clearTimeout(errorTimer);
+      sphere.destroy();
+    }
   };
 }

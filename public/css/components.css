@@ -9,31 +9,24 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--orb-size, 140px);
-  height: var(--orb-size, 140px);
+  width: var(--orb-size, 148px);
+  height: var(--orb-size, 148px);
   flex: 0 0 auto;
 }
 
-/* Layered halo behind the sphere: warm lavender-rose on top, violet-indigo on
-   the lower right, cool blue tint on the left (refer.png glow is not one
-   uniform purple). Pure gradients, so it costs nothing to animate.
-   Fades smoothly to transparent by ~68% radius so there is zero visible circle edge. */
+/* Soft bloom behind the sphere — one radial gradient that fades out long before
+   its own edge, so there is no disc and no visible circle around the glow. */
 .orb-wrap::before {
   content: '';
   position: absolute;
-  inset: -68px;
+  inset: -34px;
   z-index: 0;
   border-radius: 50%;
-  /* 68% radius fade so gradients dissolve into the void before hitting the orb edge */
-  background: radial-gradient(46% 44% at 58% 20%, var(--orb-halo-warm), transparent 68%),
-    radial-gradient(54% 52% at 76% 78%, var(--orb-halo-violet), transparent 68%),
-    radial-gradient(44% 46% at 20% 54%, var(--orb-halo-blue), transparent 68%);
+  background: radial-gradient(closest-side, var(--glow-violet), transparent 72%);
   opacity: 0.85;
+  filter: blur(2px);
   pointer-events: none;
   transition: opacity 400ms ease;
-  /* Soft blur so the dissolve feels organic rather than a hard cutoff */
-  filter: blur(2px);
-  -webkit-filter: blur(2px);
 }
 
 .orb-wrap--listening::before,
@@ -41,21 +34,19 @@
   opacity: 1;
 }
 
+/* Running conversation (§7.2). */
 .orb-wrap--sm {
-  --orb-size: 104px;
+  --orb-size: 100px;
 }
 
 .orb {
   position: relative;
   z-index: 1;
-  width: var(--orb-size, 140px);
-  height: var(--orb-size, 140px);
+  width: var(--orb-size, 148px);
+  height: var(--orb-size, 148px);
   border-radius: 50%;
-  /* Fallback wash behind the canvas; the canvas paints the liquid sphere. */
-  background: radial-gradient(circle at 70% 80%, rgba(249, 168, 212, 0.85) 0%, transparent 45%),
-    radial-gradient(circle at 30% 25%, var(--cyan-300) 0%, var(--blue-500) 18%, var(--indigo-900) 45%, var(--orb-night) 72%);
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.35), 0 -22px 44px -10px var(--orb-halo-warm),
-    22px 26px 54px -8px var(--orb-halo-violet), -20px 10px 46px -12px var(--orb-halo-blue);
+  /* Only a fallback disc: every pixel of the sphere is painted by the canvas. */
+  background: var(--orb-night);
   animation: orb-breathe 6s ease-in-out infinite;
 }
 
@@ -69,49 +60,26 @@
   pointer-events: none;
 }
 
-/* Crisp 1.5px ring with an iridescent tint: a gradient painted inside a 1.5px
-   padding band (the `exclude` mask keeps only that band), so the ring is not a
-   flat purple line like a plain border would be. */
+/* ONE ring, --ring-gap outside the sphere: a 1.5px line that glows a little
+   inwards as well, so the sphere reads as sitting inside light. */
 .orb-ring {
   position: absolute;
-  inset: -12px;
+  inset: calc(var(--ring-gap, 12px) * -1);
   z-index: 2;
-  padding: 1.5px;
+  border: 1.5px solid var(--border-ring);
   border-radius: 50%;
-  background: linear-gradient(158deg, var(--ring-top) 0%, var(--ring-mid) 46%, var(--ring-bottom) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  box-shadow: 0 0 22px var(--orb-ring-glow), inset 0 0 16px var(--orb-ring-inner);
   pointer-events: none;
 }
 
-/* Logo mini-orb used in the reply card (§4: 14px). */
+/* Logo mini-orb used in the reply card (§4: 14px) — the same renderer, drawn at
+   res 32 / 10 fps because it is far too small for a CSS gradient to look right. */
 .orb--mini {
   --orb-size: 14px;
   width: 14px;
   height: 14px;
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35), 0 0 12px rgba(139, 92, 246, 0.6);
+  box-shadow: 0 0 10px var(--orb-halo-violet);
   animation: none;
-}
-
-/* The 14px logo keeps the CSS swirl: too small for the canvas renderer. */
-.orb--mini::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 200deg,
-    var(--fuchsia-500),
-    var(--violet-600),
-    var(--conic-blue),
-    var(--conic-cyan),
-    var(--fuchsia-500)
-  );
-  mix-blend-mode: screen;
-  opacity: 0.8;
-  filter: blur(2px);
 }
 
 /* Orb states (§9) — the canvas changes flow/brightness, CSS adds ring cues. */
@@ -134,8 +102,8 @@
 }
 
 .orb-wrap--error .orb-ring {
-  background: var(--error);
-  filter: drop-shadow(0 0 10px var(--error));
+  border-color: var(--error);
+  box-shadow: 0 0 22px var(--error), inset 0 0 16px var(--error);
   animation: orb-error-flash 1s ease-out 1;
 }
 

@@ -66,22 +66,15 @@
   --ray-plum: rgba(152, 90, 142, 0.26);
   --ray-violet: rgba(118, 68, 168, 0.2);
 
-  /* --- Phase 7.1: multi-tone orb halo + iridescent ring ----------------- */
-  --orb-halo-warm: rgba(226, 178, 255, 0.3);
+  /* --- Phase 7.2b: orb geometry (U6 knobs) ----------------------------- */
+  /* The sphere itself is painted per pixel in ui/orb.js from its own palette;
+     these are the layout knobs, tweakable without touching the renderer. */
+  --orb-size: 148px;
+  --ring-gap: 12px;
+  --glow-opacity: 1;
   --orb-halo-violet: rgba(109, 40, 217, 0.34);
-  --orb-halo-blue: rgba(56, 132, 255, 0.18);
-  --ring-top: rgba(233, 213, 255, 0.85);
-  --ring-mid: rgba(196, 181, 253, 0.5);
-  --ring-bottom: rgba(167, 139, 250, 0.8);
-
-  /* --- Phase 7.1: liquid orb fluid palette (refer.png sphere) ----------- */
-  --orb-cyan: #7dd3fc;
-  --orb-sky: #38bdf8;
-  --orb-blue: #2563eb;
-  --orb-magenta: #d946ef;
-  --orb-fuchsia: #9333ea;
-  --orb-violet: #6d28d9;
-  --orb-peach: #ffe4d6;
+  --orb-ring-glow: rgba(139, 92, 246, 0.35);
+  --orb-ring-inner: rgba(139, 92, 246, 0.22);
 
   /* --- Phase 7.1: frosted dropdown surface ----------------------------- */
   --menu-surface: rgba(18, 13, 32, 0.94);

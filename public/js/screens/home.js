@@ -352,7 +352,9 @@ export function mount(outlet) {
     card.setAttribute('aria-live', 'polite');
 
     const head = el('div', 'reply-card__head');
-    head.append(el('span', 'orb orb--mini'), el('span', 'reply-card__name', 'DawaiSaathi'));
+    // 14px logo: the same sphere at res 32 / 10 fps, not a CSS gradient.
+    const miniOrb = createOrb({ size: 14 });
+    head.append(miniOrb.el, el('span', 'reply-card__name', 'DawaiSaathi'));
 
     const replyText = el('p', 'reply-card__text');
     card.append(head, replyText);
