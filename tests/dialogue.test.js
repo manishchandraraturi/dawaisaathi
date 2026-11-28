@@ -431,7 +431,8 @@ test('Phase 7.9 call/turn companion query repeats question without consuming att
   assert.strictEqual(turn.body.state, 'ASKED');
   assert.strictEqual(turn.body.attempt, 0);
   assert.ok(turn.body.reply.text.includes('आप Papa हैं।'));
-  assert.ok(turn.body.reply.text.includes('आपने ले ली?'));
+  assert.ok(turn.body.reply.text.endsWith('आपने BP tablet ले ली?'));
+  assert.ok(!turn.body.reply.text.includes('मैं आपकी दवाई साथी बोल रही हूँ'));
 
   const compound = await http('/api/call/turn', {
     method: 'POST',

@@ -135,6 +135,11 @@ const SPOKEN = {
     'hi-IN': 'ठीक है, घरवालों से कह दूँगी कि आपको फोन करें।',
     'kn-IN': 'ಸರಿ, ನಿಮಗೆ ಕರೆ ಮಾಡಲು ಮನೆಯವರಿಗೆ ಹೇಳುತ್ತೇನೆ.',
     'en-IN': 'Okay, I will ask your family to call you.'
+  },
+  askAgain: {
+    'hi-IN': 'आपने {medicine} ले ली?',
+    'kn-IN': 'ನೀವು {medicine} ತೆಗೆದುಕೊಂಡಿರಾ?',
+    'en-IN': 'Did you take your {medicine}?'
   }
 };
 

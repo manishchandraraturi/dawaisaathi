@@ -545,11 +545,7 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     const ans = answer([intent], { db, lang: language, vars }).text;
     const question = dose.awaitingConfirm
       ? renderPhrase('confirm', language).text
-      : renderPhrase('greeting', language, {
-          ...vars,
-          name: capitaliseName(db.profile.elder.name),
-          time: formatSpokenTime(medicine.time, language)
-        }).text;
+      : renderPhrase('askAgain', language, vars).text;
     saveDb();
     return turnResponse({
       intent,
@@ -567,11 +563,7 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
     const ans = answer([intent], { db, lang: language, vars }).text;
     const question = dose.awaitingConfirm
       ? renderPhrase('confirm', language).text
-      : renderPhrase('greeting', language, {
-          ...vars,
-          name: capitaliseName(db.profile.elder.name),
-          time: formatSpokenTime(medicine.time, language)
-        }).text;
+      : renderPhrase('askAgain', language, vars).text;
     saveDb();
     return turnResponse({
       intent,
