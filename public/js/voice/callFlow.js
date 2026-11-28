@@ -12,13 +12,16 @@ import { api } from '../api.js';
 import { getState, setState, showToast } from '../state.js';
 import { isSttSupported, listenOnce } from './stt.js';
 import { speak, cancel as cancelSpeech, isTtsSupported } from './tts.js';
+import { stopDemoScript } from './demoScripts.js';
 
 export const MAX_TURNS = 8;
 
 const LINGER_MS = 2500;
 const ERROR_RESET_MS = 2000;
 
-const session = { doseId: null, busy: false };
+/* `epoch` bumps on every cancel or replacement: an await that started under an
+   older epoch returns instead of writing stale transcript/reply state. */
+const session = { doseId: null, busy: false, epoch: 0 };
 
 let recognizer = null;
 let retryTimer = null;
@@ -183,6 +186,7 @@ async function sendTurn(text, sttConfidence, silence) {
 
   setState({ callState: 'thinking', transcript: text || getState().transcript });
   turnCount += 1;
+  const epoch = session.epoch;
 
   try {
     const result = await api.callTurn({
@@ -192,6 +196,7 @@ async function sendTurn(text, sttConfidence, silence) {
       lang: getState().lang,
       silence
     });
+    if (epoch !== session.epoch) return; // cancelled or replaced mid-turn
     applyTurn(result, sttConfidence);
   } catch (err) {
     console.error('[callFlow] turn failed', err);
@@ -201,9 +206,11 @@ async function sendTurn(text, sttConfidence, silence) {
 
 async function sendInbound(text, sttConfidence) {
   setState({ callState: 'thinking', transcript: text });
+  const epoch = session.epoch;
 
   try {
     const result = await api.callInbound({ text, sttConfidence, lang: getState().lang });
+    if (epoch !== session.epoch) return; // cancelled or replaced mid-check-in
     setState({ lastMeta: turnMeta(sttConfidence, result.intent) });
     say(result.reply, () => finishCall(result));
   } catch (err) {
@@ -255,6 +262,9 @@ function beginListening(target) {
 export async function startReminderCall() {
   if (session.busy) return;
 
+  stopDemoScript(); // a running demo script must not overwrite the live call
+  session.epoch += 1;
+  const epoch = session.epoch;
   clearRetry();
   clearLinger();
   stopRecognizer();
@@ -279,6 +289,7 @@ export async function startReminderCall() {
 
   try {
     const started = await api.callStart({ medicineId: null, lang: getState().lang });
+    if (epoch !== session.epoch) return; // demo started or call cancelled meanwhile
     session.doseId = started.doseId;
     setState({ currentDoseId: started.doseId, attempt: started.attempt });
     say(started.greeting, () => beginListening('turn'));
@@ -292,6 +303,8 @@ export async function startReminderCall() {
 export async function startCheckIn() {
   if (session.busy) return;
 
+  stopDemoScript(); // a running demo script must not overwrite the live check-in
+  session.epoch += 1;
   clearRetry();
   clearLinger();
   cancelSpeech();
@@ -378,6 +391,7 @@ export function stop() {
   stopRecognizer();
   clearRetry();
   clearLinger();
+  session.epoch += 1;
   session.doseId = null;
   session.busy = false;
   turnCount = 0;

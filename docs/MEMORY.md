@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish complete (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes, 7.3.1 confidence + intent line, 7.3.2 four demo scripts); Phase 8 next
+- **Current phase:** Phase 7.3 — demo polish complete (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes, 7.3.1 confidence + intent line, 7.3.2 four demo scripts, 7.3.3 live-call cancellation guard); Phase 8 next
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -43,6 +43,24 @@ None open. Note: `npm audit` reports the known advisories in express 4.19.2's de
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 05:35 IST (Phase 7.3.3 — cancel the live call before a scripted demo)
+- Done: the two directions of the demo/live-call race are now impossible.
+  - `public/js/voice/demoScripts.js`: `runDemoScript(id)` calls `callFlow.stop()` as its very first statement (before the hash change and before any state write), so an active TTS utterance, an open speech recognition and a pending 15 s retry timer are all cancelled before the script touches the screen.
+  - `public/js/voice/callFlow.js`: `startReminderCall()` and `startCheckIn()` call `stopDemoScript()` symmetrically, so a running script cannot overwrite a live call either. `session` gained an `epoch` counter that `stop()` and both live starters bump; `sendTurn`, `sendInbound` and the `callStart` await in `startReminderCall` capture the epoch and return if it changed, so a turn already in flight can never write its transcript/reply/intent over the other side's state.
+  - `docs/CHANGELOG.md`: `[Phase 7.3 — Judge-Visible Demo Layer]` entry added (confidence line, four scripted demos, cancellation guard).
+- Files touched: `public/js/voice/{demoScripts,callFlow}.js`, `docs/{CHANGELOG,MEMORY}.md` — 21 new lines across the two code files (brief allowed ≤40 in 3 files; `docs/TASKS.md` deliberately untouched because 7.3.3 is a bug fix under 7.3.2, not a new task line).
+- Decisions (and why):
+  - `callFlow.stop()` is called at the top of `runDemoScript` rather than after the navigation: it clears the screen to `idle`, which is exactly what the script then replaces with its own `thinking` state, and doing it first means the 180 ms route wait cannot be overwritten by the dying session.
+  - The two modules now import each other (`demoScripts → callFlow` and `callFlow → demoScripts`). Both directions are hoisted function declarations and are only called after both modules have evaluated, so the ESM cycle is safe; no third module was needed inside the 3-file budget.
+  - An `epoch` counter, not a boolean flag: `stop()` and the two live starters bump it, and every await compares its captured value, which also covers the case the brief did not name — a live turn whose HTTP response arrives after the demo started.
+  - `failCall`/`resetToIdle` do not bump the epoch: they are this session's own error/end paths, so their state must still land.
+- Bugs found / fixed: the live call could keep speaking/listening/retrying under a scripted demo and then overwrite its transcript, reply or intent (the bug this step fixes).
+- Verified: `npm test` 37/37 (exit 0) · `docker compose up --build -d` rebuilt and started `dawaisaathi-app-1` Up on `0.0.0.0:3000->3000/tcp`, `/api/health` 200, `/js/voice/{callFlow,demoScripts}.js` 200 with the guard present, logs only `[server] listening on 3000`, console empty.
+  - Live-then-demo through the real UI (wave button → live call `busy: true`, then `…` → **Demo scripts** → **Normal yes**, picker rows `‹ Back / Normal yes / Noisy room / Hinglish / Emergency`): the state log shows the live greeting at 209 ms, `idle` with cleared transcript/reply at 627 ms (the `stop()`), then the demo's own thinking → greeting → listening (1924 ms) → `haan le li` (2639 ms) → `Speaking · Speech 92% · Intent DOSE_TAKEN`. Nothing was written after 2697 ms in a 21 s window and no retry toast fired.
+  - Delayed-response race: `/api/call/turn` was wrapped to hold the live turn (`nahi li abhi`) for 3 s, then a live call + timed text turn was started and `Normal yes` tapped 400 ms later. The held turn did resolve (`delayedLiveTurnResolved: true`), and its transcript/intent never appeared — the log ends on the demo's `haan le li` / `DOSE_TAKEN` / 92% at 3163 ms with no later entry.
+- Not verified: no request hit the real 15 s `RETRY_SCHEDULED` timer in this run (noisy-room retry scheduling needs a full 3-attempt flow); the retry is cancelled by the same `clearRetry()` that `stop()` always called, which the earlier 7.2/7.3 sessions did exercise.
+- Next: Phase 8 — pitch deck PDF, ≤3 min demo video, optional deploy, submit form.
 
 ### Log entry — 2026-11-29 05:05 IST (Phase 7.3.2 — four one-tap demo scripts)
 - Done: judges can run every key flow without a microphone. `public/js/voice/demoScripts.js` exports `DEMO_SCRIPTS` (Normal yes, Noisy room, Hinglish, Emergency) and `runDemoScript(id)`, which navigates to `#/` if needed, calls the real `POST /api/call/start` with `lang: 'hi-IN'`, renders the greeting, then drives one real `POST /api/call/turn` per scripted line with a 1.2s pause (plus a 0.7s "listening" beat), writing `transcript`, `lastMeta: { sttConfidence, intent }`, `replyText` and `callState` so the confidence line, reply card and status pill update through the normal render path. A `Scripted demo · <label>` toast announces the run.

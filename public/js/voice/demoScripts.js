@@ -10,6 +10,7 @@
 
 import { api } from '../api.js';
 import { setState, showToast } from '../state.js';
+import { stop as stopLiveCall } from './callFlow.js';
 
 /* The demo always speaks Hindi, so the four scripts give the same result
    regardless of the language the UI happens to be in. */
@@ -49,6 +50,11 @@ export async function runDemoScript(id) {
     return;
   }
 
+  // A judge may tap a script while a live call is still speaking or listening,
+  // or while its 15 s retry is pending. Cancel all of that first: `stop()` also
+  // bumps callFlow's session epoch, so a turn already in flight cannot land on
+  // the script's transcript or reply afterwards.
+  stopLiveCall();
   stopDemoScript();
   const token = runToken;
 

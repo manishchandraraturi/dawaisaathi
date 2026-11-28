@@ -20,6 +20,18 @@ Format: [Keep a Changelog](https://keepachangelog.com). Add one entry **per comp
 ## [Unreleased]
 - Project docs created (PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, README, DATABASE, API, SECURITY, TESTING, DEPLOYMENT, DECISIONS, CHANGELOG, PITCH_AND_DEMO).
 
+## [Phase 7.3 — Judge-Visible Demo Layer] — 2026-11-29
+### Added
+- `public/js/voice/demoScripts.js`: four one-tap judge demos — Normal yes, Noisy room, Hinglish, Emergency — each driving the real `POST /api/call/start` then one `POST /api/call/turn` per scripted line (no shortcut, no microphone needed). Reachable from a **Demo scripts** picker in the running `…` menu and from four buttons in the Family Setup Demo card.
+- Speech confidence + detected intent line directly under the user transcript (`Heard · Speech 92% · Intent DOSE_TAKEN`), banded 80+/60–79/<60 against `--success` / `--warning` / `--error`.
+
+### Fixed
+- Live-call cancellation guard: `runDemoScript()` calls `callFlow.stop()` before it writes any state, so an active TTS utterance, an open speech recognition and a pending 15 s retry timer are all cancelled before the script starts. `startReminderCall()` / `startCheckIn()` call `stopDemoScript()` symmetrically, and a new per-session `epoch` makes a turn already in flight return instead of overwriting the other side's transcript/reply.
+
+### Notes
+- tests: `npm test` 37/37 · docker: `docker compose up --build -d` ok on port 3000 · console clean
+- No CSS, tokens, backend routes or libraries touched.
+
 ## [Phase 7.2 — Seamless orb halo, pure-black top-left, deeper velvet orb, clean mic glow] — 2026-11-28
 ### Changed
 - `public/css/tokens.css`: core deepened to `#040114`; ray warm hue strengthened (dusty rose → peach); new `--ray-warm`, `--ray-plum`, `--ray-violet` variables refined.
