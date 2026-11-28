@@ -42,8 +42,8 @@ function normaliseMedicine(item, index, existingById) {
   if (typeof item.time !== 'string' || !TIME_RE.test(item.time)) {
     return { error: `medicines[${index}].time must be HH:mm (24h)` };
   }
-  if (item.instructions !== undefined && !isValidText(item.instructions, SHORT_TEXT_MAX)) {
-    return { error: `medicines[${index}].instructions must be 1-${SHORT_TEXT_MAX} characters` };
+  if (item.instructions !== undefined && (typeof item.instructions !== 'string' || item.instructions.trim().length > SHORT_TEXT_MAX)) {
+    return { error: `medicines[${index}].instructions must be 0-${SHORT_TEXT_MAX} characters` };
   }
   if (item.colour !== undefined && !isValidText(item.colour, SHORT_TEXT_MAX)) {
     return { error: `medicines[${index}].colour must be 1-${SHORT_TEXT_MAX} characters` };

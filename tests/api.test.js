@@ -112,6 +112,21 @@ test('PUT /api/profile rejects bad input with 400', async () => {
   assert.strictEqual(profile.profile.elder.name, 'Test Papa');
 });
 
+test('PUT /api/profile allows empty instructions on a new medicine', async () => {
+  const current = (await api('/api/profile')).body;
+  const { status, body } = await api('/api/profile', {
+    method: 'PUT',
+    body: JSON.stringify({
+      medicines: [
+        ...current.medicines,
+        { name: 'Calcium', time: '20:00', instructions: '', colour: 'white', shape: 'round' }
+      ]
+    })
+  });
+  assert.strictEqual(status, 200);
+  assert.strictEqual(body.medicines[body.medicines.length - 1].instructions, '');
+});
+
 test('GET /api/doses lists doses newest first with medicineName', async () => {
   const { status, body } = await api('/api/doses');
   assert.strictEqual(status, 200);
