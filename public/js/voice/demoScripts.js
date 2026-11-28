@@ -9,38 +9,95 @@
  */
 
 import { api } from '../api.js';
-import { setState, showToast } from '../state.js';
+import { getState, setState, showToast } from '../state.js';
 import { stop as stopLiveCall } from './callFlow.js';
+import { speak, cancel as cancelSpeech, isTtsSupported } from './tts.js';
 
-/* The demo always speaks Hindi, so the four scripts give the same result
-   regardless of the language the UI happens to be in. */
-const DEMO_LANG = 'hi-IN';
 const PAUSE_MS = 1200;
 const LISTEN_MS = 700;
 
 export const DEMO_SCRIPTS = [
-  { id: 'normal_yes', label: 'Normal yes', turns: [{ text: 'haan le li', sttConfidence: 0.92 }] },
+  {
+    id: 'normal_yes',
+    label: 'Normal yes',
+    turns: [
+      {
+        text: { 'hi-IN': 'haan le li', 'kn-IN': 'ಹೌದು ತಗೊಂಡೆ', 'en-IN': 'yes i took it' },
+        sttConfidence: 0.92
+      }
+    ]
+  },
   {
     id: 'noisy_room',
     label: 'Noisy room',
     turns: [
-      { text: 'haan', sttConfidence: 0.4 },
-      { text: 'haan le li', sttConfidence: 0.9 }
+      { text: { 'hi-IN': 'haan', 'kn-IN': 'ಹೌದು', 'en-IN': 'yes' }, sttConfidence: 0.4 },
+      {
+        text: { 'hi-IN': 'haan le li', 'kn-IN': 'ಹೌದು ತಗೊಂಡೆ', 'en-IN': 'yes i took it' },
+        sttConfidence: 0.9
+      }
     ]
   },
-  { id: 'hinglish', label: 'Hinglish', turns: [{ text: 'haan tablet le li', sttConfidence: 0.9 }] },
-  { id: 'emergency', label: 'Emergency', turns: [{ text: 'chakkar aa raha hai', sttConfidence: 0.3 }] }
+  {
+    id: 'hinglish',
+    label: 'Hinglish',
+    turns: [
+      {
+        text: { 'hi-IN': 'haan tablet le li', 'kn-IN': 'ಹೌದು tablet ತಗೊಂಡೆ', 'en-IN': 'yes took the tablet' },
+        sttConfidence: 0.9
+      }
+    ]
+  },
+  {
+    id: 'emergency',
+    label: 'Emergency',
+    turns: [
+      {
+        text: { 'hi-IN': 'chakkar aa raha hai', 'kn-IN': 'ತಲೆ ಸುತ್ತು ಬರ್ತಿದೆ', 'en-IN': 'I feel dizzy' },
+        sttConfidence: 0.3
+      }
+    ]
+  }
 ];
 
 /* Bumped by every start/stop: an awaiting run that no longer owns the token
    returns at its next check instead of writing stale state. */
 let runToken = 0;
+let settleSpeech = null;
 
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+function speakLine(text, lang, token) {
+  if (!text || !isTtsSupported()) {
+    setState({ spokenWordIndex: null });
+    return Promise.resolve();
+  }
+  setState({ spokenWordIndex: -1 });
+  return new Promise((resolve) => {
+    settleSpeech = resolve;
+    speak(text, {
+      lang,
+      onWord: (index) => {
+        if (token === runToken) setState({ spokenWordIndex: index });
+      },
+      onEnd: () => {
+        if (settleSpeech === resolve) settleSpeech = null;
+        if (token === runToken) setState({ spokenWordIndex: null });
+        resolve();
+      }
+    });
+  });
+}
 
 /** X / Esc / leaving Voice Home: the script stops at its next pause. */
 export function stopDemoScript() {
   runToken += 1;
+  cancelSpeech();
+  if (settleSpeech) {
+    const done = settleSpeech;
+    settleSpeech = null;
+    done();
+  }
 }
 
 export async function runDemoScript(id) {
@@ -74,8 +131,10 @@ export async function runDemoScript(id) {
     textFallbackOpen: false
   });
 
+  const lang = getState().lang || 'hi-IN';
+
   try {
-    const started = await api.callStart({ medicineId: null, lang: DEMO_LANG });
+    const started = await api.callStart({ medicineId: null, lang });
     if (token !== runToken) return;
     setState({
       currentDoseId: started.doseId,
@@ -83,6 +142,8 @@ export async function runDemoScript(id) {
       callState: 'speaking',
       replyText: started.greeting.text
     });
+    await speakLine(started.greeting.text, started.greeting.lang || lang, token);
+    if (token !== runToken) return;
 
     for (const turn of script.turns) {
       await wait(PAUSE_MS);
@@ -94,12 +155,13 @@ export async function runDemoScript(id) {
       await wait(LISTEN_MS);
       if (token !== runToken) return;
 
-      setState({ callState: 'thinking', transcript: turn.text });
+      const utterance = typeof turn.text === 'string' ? turn.text : (turn.text[lang] || turn.text['hi-IN']);
+      setState({ callState: 'thinking', transcript: utterance });
       const result = await api.callTurn({
         doseId: started.doseId,
-        text: turn.text,
+        text: utterance,
         sttConfidence: turn.sttConfidence,
-        lang: DEMO_LANG
+        lang
       });
       if (token !== runToken) return;
 
@@ -110,6 +172,8 @@ export async function runDemoScript(id) {
         replyText: result.reply.text,
         spokenWordIndex: null
       });
+      await speakLine(result.reply.text, result.reply.lang || lang, token);
+      if (token !== runToken) return;
       if (result.end) break; // the outcome stays on screen to be read
     }
   } catch (err) {
