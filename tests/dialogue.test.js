@@ -268,14 +268,16 @@ test('S14 Hinglish mix — still a clear DOSE_TAKEN', async () => {
   assert.strictEqual(asked.state, 'CONFIRMING');
 });
 
-test('S15 wrong person — unknown reply, no state corruption', async () => {
+test('S15 wrong person — retry scheduled, no attempt consumed', async () => {
   const started = startCall();
   const turn = await handleTurn({ doseId: started.doseId, text: 'dada so rahe hain', sttConfidence: 0.9, lang: 'hi-IN' });
 
-  assert.strictEqual(turn.intent, 'UNKNOWN');
-  assert.strictEqual(turn.state, 'ASKED');
-  assert.strictEqual(turn.end, false);
+  assert.strictEqual(turn.intent, 'WRONG_PERSON');
+  assert.strictEqual(turn.state, 'RETRY_SCHEDULED');
+  assert.strictEqual(turn.end, true);
+  assert.strictEqual(turn.retryInSec, 15, 'demo mode retries in 15 s');
 
+  // A caregiver answering is not the elder failing to answer: no attempt spent.
   const stored = getDb().doseEvents.find((dose) => dose.id === started.doseId);
   assert.strictEqual(stored.status, 'pending');
   assert.strictEqual(stored.attempts, 0);

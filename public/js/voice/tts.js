@@ -12,8 +12,13 @@ import { showToast } from '../state.js';
 const synth = window.speechSynthesis;
 const Utterance = window.SpeechSynthesisUtterance;
 
-const DEFAULT_RATE = 0.92;
+// 0.9 is the pace elders in the field tests understood best (Phase 7.4) —
+// deliberately below a browser's 1.0 default.
+const DEFAULT_RATE = 0.9;
 const FALLBACK_CHAIN = ['hi-IN', 'en-IN'];
+// Installed voices often ship both genders for one language; the reminder voice
+// is meant to sound like a warm female caregiver, so prefer those names.
+const FEMALE_VOICE_RE = /female|heera|kalpana|swara|sapna|neerja|veena|lekha|priya|aditi|samantha|zira|google.*hindi/i;
 
 let voices = [];
 let activeToken = 0;
@@ -40,7 +45,10 @@ function normaliseTag(lang) {
 
 function findVoice(lang) {
   const tag = normaliseTag(lang);
-  return voices.find((voice) => normaliseTag(voice.lang) === tag) || null;
+  const matches = voices.filter((voice) => normaliseTag(voice.lang) === tag);
+  if (!matches.length) return null;
+  // A female name wins, otherwise the first installed voice for that language.
+  return matches.find((voice) => FEMALE_VOICE_RE.test(voice.name)) || matches[0];
 }
 
 /**

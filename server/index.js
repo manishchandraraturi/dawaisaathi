@@ -34,6 +34,55 @@ app.use((req, res, next) => {
   next();
 });
 
+// --- Rate limiting (SECURITY.md §5): per-IP fixed window, /api only ---------
+// Static files are intentionally exempt: one page load legitimately fetches
+// dozens of CSS/JS modules and must never be throttled.
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_DEFAULT_MAX = 60;
+
+// ip -> { count, resetAt }. Expired buckets are pruned, so the map stays small.
+const rateBuckets = new Map();
+let lastRatePrune = Date.now();
+
+function rateLimitMax() {
+  return Number(process.env.RATE_LIMIT_MAX) || RATE_LIMIT_DEFAULT_MAX;
+}
+
+function pruneRateBuckets(now) {
+  for (const [ip, bucket] of rateBuckets) {
+    if (bucket.resetAt <= now) rateBuckets.delete(ip);
+  }
+  lastRatePrune = now;
+}
+
+function rateLimiter(req, res, next) {
+  const now = Date.now();
+  // Prune at most once per window: keeps the sweep off the hot path.
+  if (now - lastRatePrune >= RATE_LIMIT_WINDOW_MS) pruneRateBuckets(now);
+
+  const ip = req.ip || 'unknown';
+  let bucket = rateBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    rateBuckets.set(ip, bucket);
+  }
+  bucket.count += 1;
+
+  const max = rateLimitMax();
+  res.setHeader('X-RateLimit-Limit', String(max));
+  res.setHeader('X-RateLimit-Remaining', String(Math.max(0, max - bucket.count)));
+
+  if (bucket.count > max) {
+    res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+    return res.status(429).json({
+      error: { code: 'RATE_LIMITED', message: 'Too many requests. Please slow down.' }
+    });
+  }
+  return next();
+}
+
+app.use('/api', rateLimiter);
+
 app.use('/api/health', healthRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/doses', doseRoutes);
@@ -60,6 +109,12 @@ app.use((err, req, res, next) => {
   console.error('[server] unhandled error', err);
   return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
 });
+
+// Tests exercise the 429 path without waiting 60 s for a window to roll over.
+app.locals.resetRateLimit = () => {
+  rateBuckets.clear();
+  lastRatePrune = Date.now();
+};
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;

@@ -15,7 +15,7 @@
 ## Current status
 - **Project:** DawaiSaathi (voice-first medicine reminder, Wispr Flow x Scaler Round 2)
 - **Deadline:** 30 Nov 2026, 11:59 pm IST (submit once)
-- **Current phase:** Phase 7.3 — demo polish complete (7.2b/7.2c + 7.2c rev/7.2d/7.2e UI fidelity passes, 7.3.1 confidence + intent line, 7.3.2 four demo scripts, 7.3.3 live-call cancellation guard); Phase 8 next
+- **Current phase:** Phase 7.4 — voice & language polish (7.4.1 done: TTS locked to 0.9x with female-voice preference, `WRONG_PERSON` intent, Tamil/Telugu yes-no keywords; 7.4.2 done: in-memory `/api` rate limiter, S15 rewritten, 429 test); 7.4.3 (docs/tests polish) next, then Phase 8
 - **Completed phases:** Phase 0 — Foundation · Phase 1 — Design System & Screens · Phase 2 — Data & API · Phase 3 — Voice Engine · Phase 4 — Core Reminder Call Flow · Phase 5 Family Side (F5–F8 + summary speech) · Phase 6 — Robustness · Phase 7 — Polish & Verify (visual fidelity + a11y + line count; clean-clone and friend test still open)
 - **In progress:** none
 - **Remaining:** Phase 8; clean-clone + friend test from Phase 7; Phase 5 voice setup (F13) and the F14 "key not set" chip are the only unbuilt should-haves
@@ -37,12 +37,48 @@
 Vanilla JS + Express, JSON file store, Web Speech API, rule-based intents with optional Gemini, simulated call, port 3000, design copied from reference screenshot.
 
 ## Known bugs / issues
-None open. Note: `npm audit` reports the known advisories in express 4.19.2's dependency tree; express is pinned to 4.19.2 by RULES.md §3 so no upgrade is possible.
+- None open. The 7.4.1 S15 red test was resolved by the 7.4.2 rewrite. Note: `npm audit` reports the known advisories in express 4.19.2's dependency tree; express is pinned to 4.19.2 by RULES.md §3 so no upgrade is possible.
+- The rate limiter counts per process and per IP. `node --test` runs each test file in its own process, so the 60/min default is never shared between files; `tests/api.test.js` resets the buckets and lowers `RATE_LIMIT_MAX` for its 429 test and restores both afterwards.
 
 ## Assumptions awaiting confirmation
 See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10).
 
 ## Change log
+
+### Log entry — 2026-11-29 07:10 IST (Phase 7.4.2 — /api rate limiter, S15 rewrite, 429 test)
+- Done: the API can no longer be hammered, and the wrong-person behaviour is now asserted instead of expected-red.
+  - `server/index.js`: new `rateLimiter` middleware on a fixed 60 s window (`RATE_LIMIT_WINDOW_MS`), mounted as `app.use('/api', rateLimiter)` **before** every `/api` route and **after** the security headers, so static files in `public/` are never throttled. Max is `Number(process.env.RATE_LIMIT_MAX) || 60` read per request. Over the limit it returns HTTP **429** with `{ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please slow down.' } }`, plus `Retry-After` and `X-RateLimit-Limit` / `X-RateLimit-Remaining` on every API response. Buckets are a `Map` of `ip -> { count, resetAt }`, expired entries are pruned (at most once per window, off the hot path) and a new bucket is opened when the window rolls over, so memory stays bounded. `app.locals.resetRateLimit` clears the map for tests.
+  - `tests/dialogue.test.js`: `S15` renamed to `S15 wrong person — retry scheduled, no attempt consumed`; asserts `intent === 'WRONG_PERSON'`, `state === 'RETRY_SCHEDULED'`, `end === true`, `retryInSec === 15` (demo) and that the stored dose keeps `status: 'pending'`, `attempts: 0`, `confirmedAt: null`.
+  - `tests/api.test.js`: new test `POST /api is rate limited per IP and answers 429 JSON` — sets `RATE_LIMIT_MAX=3`, resets buckets, checks three 200s, then a 429 with `error.code === 'RATE_LIMITED'`, the exact message, a positive `Retry-After`, and that `GET /` (static) still answers 200; `finally` restores the env var and clears the buckets.
+- Files touched: `server/index.js` (+46), `tests/dialogue.test.js` (+4/−2), `tests/api.test.js` (+27), `docs/MEMORY.md` — 77 new lines, inside the ≤150 budget.
+- Decisions (and why):
+  - The limiter is mounted on the `/api` path prefix rather than globally: a single page load fetches several CSS and JS modules, and throttling those would make the UI look broken under load, which is exactly what a judge would see on a shared venue IP.
+  - `req.ip` with express's default trust proxy: no `X-Forwarded-For` is trusted, so a client cannot spoof its way around the window. The trade-off (all clients behind a real proxy share one bucket) is acceptable for a single-container demo.
+  - `RATE_LIMIT_MAX` is read on each request, not once at boot, so the test can prove the 429 path in milliseconds instead of waiting a real window; production behaviour is unchanged because the variable is normally unset.
+  - `app.locals.resetRateLimit` exists only for tests: the alternative (relaxing the limiter under `NODE_ENV=test`) would mean the tests never exercise the real code path.
+  - The `Retry-After` header was added beyond the brief's JSON body: a 429 without it makes browsers and fetch wrappers guess, and it costs one line.
+  - No new dependency: the whole limiter is ~40 lines of `Map` arithmetic (RULES.md §3 forbids `express-rate-limit`).
+- Bugs found / fixed: the 7.4.1 red `S15` — fixed at its cause (the test still described the pre-`WRONG_PERSON` behaviour), not by weakening the assertion; the new version asserts more than the old one did (retry seconds included).
+- Verified: `npm test` → **38 pass / 0 fail**, `TEST_EXIT=0` (api 12, dialogue 21 including the rewritten S15, intent 5). The rate-limit test's own 429 body and headers were asserted in-test; the three 200s before it prove the counter boundary is exact.
+- Not verified: the Docker container on :3000 was **not** rebuilt this step (`server/index.js` changed, so the running image still has no limiter until the next `docker compose up --build`); no real 60-request burst against a browser was performed, and no test drives a genuine 60 s window rollover (the reset hook stands in for it).
+- Next: 7.4.3 — intent tests for `WRONG_PERSON` plus the Tamil/Telugu words, docs (`RULES.md` §4 intent enum list needs `WRONG_PERSON`), then Phase 8.
+
+### Log entry — 2026-11-29 06:20 IST (Phase 7.4.1 — slower female voice, wrong-person intent, Tamil/Telugu yes-no)
+- Done: three small voice/lang gaps closed, no UI or route change.
+  - `public/js/voice/tts.js`: `DEFAULT_RATE` 0.92 → **0.9** (so `utterance.rate = 0.9` for every reply unless a caller overrides), and `findVoice()` now collects every installed voice for the language and picks the first whose name matches `FEMALE_VOICE_RE` (`female|heera|kalpana|swara|sapna|neerja|veena|lekha|priya|aditi|samantha|zira|google.*hindi`), else the first voice for that language. The hi-IN → en-IN fallback chain goes through the same picker, so a fallback is female too when one is installed, and `voice: null` (browser default) is still the last resort.
+  - `server/lib/intent.js`: new `WRONG_PERSON` rule (`so rahe hain`, `सो रहे हैं`, `ಮಲಗಿದ್ದಾರೆ`, `sleeping`, `not at home`) placed after `STOP_CALLS` and before `STOCK_LOW`/negation/`DOSE_NOT_YET`, and added to `INTENTS`. Tamil (`aamam`, `ஆமாம்`, `illai`, `இல்லை`) and Telugu (`avunu`, `అవును`, `ledu`, `లేదు`) words joined `DOSE_TAKEN` / `DOSE_NOT_YET`.
+  - `server/lib/dialogue.js`: `intent === 'WRONG_PERSON'` answers with the existing `wrongPerson` phrase, returns `state: 'RETRY_SCHEDULED'`, `end: true` and `retryInSec` 15 (demo) / **1800** (real, new `WRONG_PERSON_RETRY_SEC`), and never touches `dose.attempts` or `dose.status`.
+- Files touched: `public/js/voice/tts.js`, `server/lib/intent.js`, `server/lib/dialogue.js` (+~46 lines), `docs/MEMORY.md`.
+- Decisions (and why):
+  - The wrong-person branch sits **before** the Noise & Confidence Guard: a caregiver saying "wo so rahe hain" at 0.4 STT still means the elder is asleep, and spending the reprompt or an attempt on it would be wrong. Emergency still outranks it because `UNWELL` is handled first.
+  - `WRONG_PERSON` sits directly after `STOP_CALLS`, so "mat karo phone, wo so rahe hain" stays `STOP_CALLS` (the elder's own instruction binds) while "dada so rahe hain" becomes `WRONG_PERSON` instead of the old `UNKNOWN`.
+  - 1800 s is a fixed constant, not a settings key: RULES.md §9 defines only the dose retry (15/900) and this is a different kind of wait, so it must not be silently retuned by the demo/real retry knob.
+  - Female is a preference, not a requirement: if a language has only a male voice the call still works, and `FEMALE_VOICE_RE` also matches Chrome's `Google हिन्दी` because that voice (and the hi-IN `Kalpana`/`Swara` set) is the one that reads the seeded lines naturally.
+  - Tamil/Telugu words are keywords only — `normaliseLang()` still maps to `hi-IN`/`kn-IN`/`en-IN` for replies, as RULES.md §4 fixes those three codes. A Tamil word arrives through an `en-IN`/`hi-IN` call and is understood, nothing more.
+- Bugs found / fixed: `S15 wrong person — unknown reply, no state corruption` now fails: it asserts the old `UNKNOWN`/`ASKED` behaviour for exactly the phrase this step reclassifies. Left as-is because the brief allows only these three files and hands the test rewrite to 7.4.2.
+- Verified: `npm test` → **36 pass / 1 fail (S15 only)**, `TEST_EXIT=1`; the other 36 including all 23 phrase-table rows still pass. Direct run of `handleTurn` with `dada so rahe hain`: demo `{intent: WRONG_PERSON, state: RETRY_SCHEDULED, end: true, retryInSec: 15, attempt: 0, storedAttempts: 0, status: pending, reply: "ठीक है, मैं थोड़ी देर बाद फिर फोन करूँगी।"}` and with `demoMode: false` / `sleeping`: `{retryInSec: 1800, storedAttempts: 0}`. `classify()`: `uncle so rahe hain` → `WRONG_PERSON` 0.7, `ஆமாம்` → `DOSE_TAKEN` 0.9, `లేదు` → `DOSE_NOT_YET` 0.9, `mat karo phone, wo so rahe hain` → `STOP_CALLS` 0.7.
+- Not verified: no browser run, so the 0.9 rate and the female pick were not heard (voices are machine-dependent); the Docker image was not rebuilt because nothing outside `server/lib` and `public/js/voice` changed.
+- Next: 7.4.2 — update S15 and add WRONG_PERSON / Tamil / Telugu tests.
 
 ### Log entry — 2026-11-29 05:35 IST (Phase 7.3.3 — cancel the live call before a scripted demo)
 - Done: the two directions of the demo/live-call race are now impossible.

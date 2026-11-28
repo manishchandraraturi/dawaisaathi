@@ -23,6 +23,9 @@ const CONFIRM_BELOW = 0.8;
 const MAX_ATTEMPTS = 3;
 const DEMO_RETRY_SEC = 15;
 const REAL_RETRY_SEC = 900;
+// A caregiver answering "he is sleeping" is not a missed dose attempt: wait half
+// an hour before trying again, so the elder is awake when the phone rings.
+const WRONG_PERSON_RETRY_SEC = 1800;
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
@@ -75,6 +78,12 @@ function retrySeconds(db) {
   const configured = demoMode ? settings.retrySeconds : settings.realRetrySeconds;
   if (Number.isFinite(configured)) return configured;
   return demoMode ? DEMO_RETRY_SEC : REAL_RETRY_SEC;
+}
+
+/** Wrong-person calls ignore the configured dose retry: 15 s in demo, 30 min real. */
+function wrongPersonRetrySeconds(db) {
+  const settings = db.settings || {};
+  return settings.demoMode === false ? WRONG_PERSON_RETRY_SEC : DEMO_RETRY_SEC;
 }
 
 /**
@@ -294,6 +303,23 @@ async function handleTurn({ doseId, text = '', sttConfidence, lang, silence = fa
       state: 'EMERGENCY',
       dose,
       alert,
+      end: true
+    });
+  }
+
+  // Someone else answered the phone. Say we will call back and leave the dose
+  // completely untouched — no attempt is spent, no status change, no alert.
+  if (intent === 'WRONG_PERSON') {
+    dose.awaitingConfirm = false;
+    saveDb();
+    return turnResponse({
+      intent,
+      intentConfidence,
+      sttConfidence: stt,
+      reply: renderPhrase('wrongPerson', language),
+      state: 'RETRY_SCHEDULED',
+      dose,
+      retryInSec: wrongPersonRetrySeconds(db),
       end: true
     });
   }

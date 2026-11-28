@@ -5,9 +5,10 @@
  *
  * Matching is token-sequence based, never substring based, so "no" cannot fire
  * inside "now" and Devanagari/Kannada words are compared whole. Check order is
- * fixed: UNWELL → STOP_CALLS → STOCK_LOW → CONFUSED_WHICH → DOSE_NOT_YET →
- * DOSE_TAKEN → UNKNOWN. Emergency therefore always wins, even when the elder
- * also said "haan" (TESTING.md case 21).
+ * fixed: UNWELL → STOP_CALLS → WRONG_PERSON → STOCK_LOW → CONFUSED_WHICH →
+ * DOSE_NOT_YET → DOSE_TAKEN → UNKNOWN. Emergency therefore always wins, even when
+ * the elder also said "haan" (TESTING.md case 21); "stop calling" wins over the
+ * caregiver's "so rahe hain", because the elder's own instruction is binding.
  *
  * Confidence: exact phrase 0.9 · keyword token match 0.7 · nothing 0.3.
  */
@@ -19,6 +20,7 @@ const INTENTS = [
   'STOCK_LOW',
   'UNWELL',
   'STOP_CALLS',
+  'WRONG_PERSON',
   'UNKNOWN'
 ];
 
@@ -81,6 +83,12 @@ const RULES = [
       'ಕರೆ ಮಾಡಬೇಡ',
       'kare maadabeda'
     ]
+  },
+  {
+    // Someone else picked up ("he is sleeping"): not the elder's answer, so
+    // this must never count as an unanswered dose attempt.
+    intent: 'WRONG_PERSON',
+    phrases: ['so rahe hain', 'सो रहे हैं', 'ಮಲಗಿದ್ದಾರೆ', 'sleeping', 'not at home']
   },
   {
     intent: 'STOCK_LOW',
@@ -148,7 +156,11 @@ const RULES = [
       'ಆಮೇಲೆ',
       'didnt',
       'did not',
-      'i didnt take it'
+      'i didnt take it',
+      'illai',
+      'இல்லை',
+      'ledu',
+      'లేదు'
     ]
   },
   {
@@ -178,7 +190,11 @@ const RULES = [
       'ತಗೊಂಡೆ',
       'ತೆಗೆದುಕೊಂಡೆ',
       'aytu',
-      'tagonde'
+      'tagonde',
+      'aamam',
+      'ஆமாம்',
+      'avunu',
+      'అవును'
     ]
   }
 ];

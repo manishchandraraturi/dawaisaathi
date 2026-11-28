@@ -208,3 +208,31 @@ test('POST /api/demo/reset reseeds the store', async () => {
   assert.strictEqual(alerts.length, 1);
   assert.strictEqual(alerts[0].acknowledged, false);
 });
+
+test('POST /api is rate limited per IP and answers 429 JSON', async () => {
+  const savedMax = process.env.RATE_LIMIT_MAX;
+  // A low cap proves the 429 path without waiting a real 60 s window.
+  process.env.RATE_LIMIT_MAX = '3';
+  app.locals.resetRateLimit();
+
+  try {
+    for (let i = 1; i <= 3; i += 1) {
+      const allowed = await api('/api/health');
+      assert.strictEqual(allowed.status, 200, `request ${i} is inside the limit`);
+    }
+
+    const blocked = await api('/api/health');
+    assert.strictEqual(blocked.status, 429);
+    assert.strictEqual(blocked.body.error.code, 'RATE_LIMITED');
+    assert.strictEqual(blocked.body.error.message, 'Too many requests. Please slow down.');
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0, 'tells the client when to retry');
+
+    // Static files stay exempt, so the app shell still loads while throttled.
+    const page = await fetch(`${baseUrl}/`);
+    assert.strictEqual(page.status, 200);
+  } finally {
+    if (savedMax === undefined) delete process.env.RATE_LIMIT_MAX;
+    else process.env.RATE_LIMIT_MAX = savedMax;
+    app.locals.resetRateLimit();
+  }
+});
