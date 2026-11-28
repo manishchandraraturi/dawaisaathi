@@ -435,11 +435,16 @@
 
 .med-row__bottom {
   display: grid;
-  grid-template-columns: 1fr 1fr 40px;
+  grid-template-columns: 1fr minmax(80px, 1fr) 40px;
   gap: var(--space-2);
   align-items: end;
 }
 
+.med-row__bottom input[type="time"] {
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  box-sizing: border-box;
+}
 .med-row .field {
   margin-top: var(--space-2);
 }

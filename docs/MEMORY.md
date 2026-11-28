@@ -341,3 +341,11 @@ See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10
 - All 53 tests pass (44 existing + 8 setupParser + 1 minimal), 0 fail
 - `docker compose up --build -d` container running on port 3000, zero console errors
 - curl POST /api/setup/parse returns 200 with elder, medicines, confirmText as verified
+
+### Log entry — 2026-11-29 09:00 IST (Phase 7.6.1 — restore Speak setup button, fix time input clip, polish confirmText)
+- Done: restored "Speak setup" button on Family Setup screen, fixed medicine Time input clipping at 390px, polished confirmText wording to use friendly language names (hi-IN → Hindi, kn-IN → Kannada, en-IN → English) and strip leading "takes"/"take" and trailing "after"/"at"/"before" from medicine names
+- Files touched: `public/js/screens/setup.js`, `server/lib/setupParser.js`, `public/css/screens.css`
+- Fixed: medicine Time input now fits cleanly with clock icon at 390px phone width; confirmText displays friendly language names instead of raw codes
+- Tests: `npm test` → 52/52 pass, 0 fail; `docker compose up --build -d` → container running on port 3000, zero console errors
+- Updated `docs/MEMORY.md`, `docs/TASKS.md` with tick marks and phase status
+- Commit: `git commit -m "Phase 7.6.1: restore Speak setup button, fix time input clip, polish confirmText"`

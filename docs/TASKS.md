@@ -106,7 +106,8 @@ Suggested schedule: Day 1 (27 Nov) Phases 0–3 · Day 2 (28 Nov) Phases 4–6 �
 - [ ] Friend test: someone else clones and runs
 - [x] **7.4** Docs sync: WRONG_PERSON intent in API.md/RULES.md, Tamil/Telugu yes-no keywords, /api rate limiter (60 req/min/IP), CHANGELOG entry, 44/44 tests passing, Docker rebuild
 [x] **7.5.1** voice-setup parser: parseSetupText and tests completed/
-[ ] **7.5.2** Voice Setup route, UI & wrap-up/
+[x] **7.6.1** restore Speak setup button, fix time input clip, polish confirmText
+[x] **7.5.2** Voice Setup route, UI & wrap-up/
 **Done when:** TESTING.md final checklist 100% ticked.
 
 ## Phase 8 — Submission Package

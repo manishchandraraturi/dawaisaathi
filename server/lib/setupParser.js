@@ -198,11 +198,14 @@ function parseMedicineChunk(rawChunk) {
 
   // 3️⃣ Extract the medicine name: everything in the chunk minus the time
   //    marker and the instruction phrase. Strip time-related words/phrases.
-  let name = withoutAt;
+  // Strip leading "takes" / "take" from medicine name
+  let name = withoutAt.replace(/\b(takes|take)\s/gi, '').trim();
   // Remove time patterns like "8 am", "9 pm", "at 8 am", "8:30 pm"
   name = name.replace(/\b\d{1,2}:\d{1,2}\s*(am|pm)?/gi, '');
   name = name.replace(/\b\d{1,2}\s*(am|pm)\b/gi, '');
   name = name.replace(/\bat\b/gi, '');
+  // Remove trailing "after" / "at" / "before" from medicine name
+  name = name.replace(/\b(after|at|before)\b/gi, '').trim();
   // Remove instruction words that may remain
   name = name.replace(/\b(morning|evening|night|breakfast|lunch|dinner)\b/gi, '');
   // Remove any leftover numbers
@@ -235,6 +238,16 @@ function splitMedicines(clause) {
   return parts;
 }
 
+/* ---- language code to friendly name ------------------------------------------------------
+
+ * Convert a language code to a friendly name.
+ */
+
+function languageCodeToName(code) {
+  const map = { 'hi-IN': 'Hindi', 'kn-IN': 'Kannada', 'en-IN': 'English' };
+  return map[code] || code;
+}
+
 /* ---- build confirmText ------------------------------------------------------
 
  * Human‑friendly summary, e.g.
@@ -245,9 +258,9 @@ function buildConfirmText(result) {
   const parts = [];
 
   if (result.elder && result.elder.name) {
-    parts.push(`${result.elder.name}, ${result.elder.language}`);
+    parts.push(`${result.elder.name}, ${languageCodeToName(result.elder.language)}`);
   } else {
-    parts.push('Papa, hi-IN');
+    parts.push('Papa, Hindi');
   }
 
   if (result.medicines && result.medicines.length > 0) {
@@ -262,6 +275,9 @@ function buildConfirmText(result) {
   }
 
   if (parts.length <= 2) {
+    if (result.elder && result.elder.name) {
+      return `${result.elder.name}, ${languageCodeToName(result.elder.language)}, Correct?`;
+    }
     return 'Papa, Hindi, Correct?';
   }
 
