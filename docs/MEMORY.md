@@ -45,6 +45,10 @@ See bottom of the assistant's handoff message / `docs/DECISIONS.md` (A-01…A-10
 
 ## Change log
 
+### Log entry — 2026-11-29 10:56 IST (GEMINI_MODEL default update)
+- Done: updated default `GEMINI_MODEL` from `gemini-2.5-flash` to `gemini-3.8-flash` in `server/lib/gemini.js`, `.env.example`, `docker-compose.yml`, `docs/DEPLOYMENT.md`, and `docs/DECISIONS.md`; trimmed whitespace in `modelName()` and added test verifying missing/blank/invalid models fall back safely without throwing.
+- Verified: `npm test` green.
+
 ### Log entry — 2026-11-28 22:15 IST (Phase 7.9c — Pre-freeze bug-fix pass)
 - Done:
   - Fix 1 (`server/lib/companion.js`, `tests/dialogue.test.js`): `todayDoseStats()` now counts `total` against `db.medicines.length` so unstarted scheduled medicines are included (`1 of 2, 1 left` with seed data).

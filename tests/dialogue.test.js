@@ -10,7 +10,7 @@ const assert = require('node:assert');
 
 const app = require('../server/index');
 const { resetDb, getDb, saveDb } = require('../server/lib/store');
-const { classifyWithGemini, chatFallback, validateChatReply } = require('../server/lib/gemini');
+const { classifyWithGemini, chatFallback, validateChatReply, modelName } = require('../server/lib/gemini');
 const { formatSpokenTime } = require('../server/lib/companion');
 const {
   handleStart,
@@ -479,4 +479,52 @@ test('Phase 7.9b F3 taken + side question marks taken and reports remaining', as
   assert.strictEqual(turn.body.end, true);
   assert.ok(turn.body.reply.text.includes('बहुत अच्छा। धन्यवाद।'));
   assert.ok(turn.body.reply.text.includes('0 बाकी हैं।'));
+});
+
+test('GEMINI_MODEL defaults to gemini-3.8-flash and missing/invalid models fall back safely', async () => {
+  const savedKey = process.env.GEMINI_API_KEY;
+  const savedModel = process.env.GEMINI_MODEL;
+  const realFetch = global.fetch;
+
+  try {
+    delete process.env.GEMINI_MODEL;
+    assert.strictEqual(modelName(), 'gemini-3.8-flash');
+
+    process.env.GEMINI_MODEL = '   ';
+    assert.strictEqual(modelName(), 'gemini-3.8-flash');
+
+    process.env.GEMINI_API_KEY = 'test-key';
+    process.env.GEMINI_MODEL = 'invalid-model-xyz';
+    assert.strictEqual(modelName(), 'invalid-model-xyz');
+
+    const seenUrls = [];
+    global.fetch = async (url) => {
+      seenUrls.push(String(url));
+      return { ok: false, status: 404, json: async () => ({ error: { message: 'Model not found' } }) };
+    };
+
+    assert.strictEqual(await classifyWithGemini('mumble mumble', 'en-IN'), null);
+    const chat404 = await chatFallback('tell me a joke', 'en-IN');
+    assert.strictEqual(chat404.text, 'Sorry, I did not understand. You can ask: when is my next tablet.');
+    assert.strictEqual(seenUrls.every((u) => u.includes('/models/invalid-model-xyz:generateContent')), true);
+
+    global.fetch = async () => {
+      throw new Error('network unreachable');
+    };
+
+    const started = startCall();
+    const turn = await handleTurn({ doseId: started.doseId, text: 'qwertyuiop', sttConfidence: 0.95, lang: 'en-IN' });
+    assert.strictEqual(turn.intent, 'UNKNOWN');
+    assert.strictEqual(turn.doseStatus, 'pending');
+
+    const inbound = await handleInbound({ text: 'qwertyuiop', sttConfidence: 0.95, lang: 'en-IN' });
+    assert.strictEqual(inbound.intent, 'UNKNOWN');
+    assert.strictEqual(inbound.reply.text, 'Sorry, I did not understand. You can ask: when is my next tablet.');
+  } finally {
+    global.fetch = realFetch;
+    if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = savedKey;
+    if (savedModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = savedModel;
+  }
 });

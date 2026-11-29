@@ -11,7 +11,7 @@
 const { INTENTS } = require('./intent');
 const { renderPhrase, normaliseLang } = require('./phrases');
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 const TIMEOUT_MS = 4000;
 const CHAT_TIMEOUT_MS = 6000;
 const MAX_INPUT_CHARS = 300;
@@ -36,7 +36,7 @@ function isConfigured() {
 }
 
 function modelName() {
-  return process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  return String(process.env.GEMINI_MODEL || '').trim() || DEFAULT_MODEL;
 }
 
 /**

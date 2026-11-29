@@ -27,7 +27,7 @@
 | A-03 | Product name **DawaiSaathi** (not given earlier; change freely). |
 | A-04 | Stack = Node 20 + Express + vanilla JS + JSON store (chosen for speed/reliability with Freebuff + Nemotron 3.5 Lightning). |
 | A-05 | Target browser = Chrome/Edge (desktop + Android); Safari/Firefox use Text Fallback. |
-| A-06 | Gemini model default `gemini-2.5-flash` in `.env.example` — verify the model name available to you. |
+| A-06 | Gemini model default `gemini-3.8-flash` in `.env.example` — verify the model name available to you. |
 | A-07 | Real phone calls are out of scope; shown as "key not set" and described in the deck. |
 | A-08 | On Voice Home the top-left button shows a **history** icon (opens Dose History) instead of the reference's back chevron; chevron is used on other pages. |
 | A-09 | Languages: Hindi, Kannada, English only. |
